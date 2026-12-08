@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Christmas Quiz</title>
+<title>Tablet and NPI Projects Christmas Quiz</title>
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -19,7 +19,7 @@ input{font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2p
 #snow{position:fixed;inset:0;pointer-events:none;z-index:0}
 #app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(4vw,16px)}
-.logo{font-family:"Mountains of Christmas",Fredoka,serif;font-size:clamp(28px,3.4vw,46px);line-height:1;color:var(--gold)}
+.logo{font-family:"Mountains of Christmas",Fredoka,serif;font-size:clamp(20px,2.4vw,34px);line-height:1;color:var(--gold)}
 .pill{background:#ffffff1a;border-radius:99px;padding:6px 14px;font-weight:500;white-space:nowrap}
 main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:20px}
 .qtext{font-size:clamp(26px,3.6vw,54px);font-weight:600;line-height:1.12;text-align:center;text-wrap:balance;background:#fffaf0;color:#14231d;border-radius:20px;padding:clamp(18px,2.4vw,34px);box-shadow:0 10px 0 #00000033}
@@ -40,7 +40,17 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 .pic{height:clamp(140px,26vh,280px);width:auto;max-width:56%;flex:none;filter:drop-shadow(0 8px 0 #00000030)}
 .ctrl{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
 .lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center;flex:1}
-.lobby h1{font-family:"Mountains of Christmas",Fredoka,serif;font-size:clamp(44px,6vw,96px);line-height:1;margin:0 0 12px;color:var(--gold)}
+.lobby h1{margin:0 0 8px}
+.hero{grid-column:1/-1;text-align:center;position:relative;margin:0;font-family:"Mountains of Christmas",Fredoka,serif;font-weight:700;font-size:clamp(52px,8.4vw,150px);line-height:1;text-wrap:balance}
+.hero .w{display:inline-block;white-space:nowrap;margin:0 .14em}
+.hero .l{display:inline-block;background:linear-gradient(100deg,#f6c945 20%,#fff6cf 40%,#f6c945 55%,#ff8a6b 80%,#f6c945);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:wave 2.4s ease-in-out infinite,shine 4s linear infinite;animation-delay:calc(var(--i)*-.09s),calc(var(--i)*-.05s);filter:drop-shadow(0 6px 0 #00000045)}
+.hero .sm{display:block;font-size:.66em;margin-top:.05em}
+@keyframes wave{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-.12em) rotate(-4deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(.05em) rotate(3deg)}}
+@keyframes shine{to{background-position:-300% 0}}
+.spark{position:absolute;width:14px;height:14px;background:#fff6cf;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:twinkle 2.2s ease-in-out infinite;pointer-events:none}
+@keyframes twinkle{0%,100%{transform:scale(.2) rotate(0);opacity:0}50%{transform:scale(1.4) rotate(90deg);opacity:1}}
+.lobby .bounce{animation:bob 1.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
 .qr{background:#fff;border-radius:20px;padding:18px;width:max-content;max-width:100%;box-shadow:0 10px 0 #00000033}
 .qr img,.qr canvas{display:block;width:clamp(180px,20vw,280px)!important;height:auto!important}
 .code{font-size:clamp(30px,3.5vw,52px);font-weight:700;letter-spacing:.12em;color:var(--gold)}
@@ -73,7 +83,7 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
-  <div class="top"><div class="logo">Christmas Quiz</div><div style="display:flex;gap:10px;align-items:center"><button class="ghost" id="resetAll" hidden style="min-height:36px;padding:0 16px;font-size:15px">↺ Reset</button><div class="pill" id="status">Connecting…</div></div></div>
+  <div class="top"><div class="logo">Tablet &amp; NPI Projects Christmas Quiz</div><div style="display:flex;gap:10px;align-items:center"><button class="ghost" id="resetAll" hidden style="min-height:36px;padding:0 16px;font-size:15px">↺ Reset</button><div class="pill" id="status">Connecting…</div></div></div>
   <main id="main"><p class="mut">Loading the quiz…</p></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
@@ -146,6 +156,15 @@ const SH = [
  '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/></svg>'
 ];
 const $ = id => document.getElementById(id);
+const TITLE = ["Tablet and NPI Projects", "Christmas Quiz"];
+function heroHTML(inner){
+  let i = 0;
+  const line = t => t.split(" ").map(w => `<span class="w">${[...w].map(c => `<span class="l" style="--i:${i++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
+  const sparks = inner ? "" : [[6,10],[18,70],[50,-6],[82,14],[94,66],[36,92],[66,88]].map(([x,y],k) => `<span class="spark" style="left:${x}%;top:${y}%;animation-delay:${k*.31}s"></span>`).join("");
+  const body = `${line(TITLE[0])}<span class="sm">${line(TITLE[1])}</span>${sparks}`;
+  return inner ? body : `<h1 class="hero">${body}</h1>`;
+}
+
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rnd = n => Array.from({length:n}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
 const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
@@ -243,13 +262,14 @@ function renderHost(){
   if (ph === "lobby"){
     const names = online().map(([,p]) => p.n);
     m.innerHTML = `<div class="lobby">
-      <div><h1>Ready for the Christmas Quiz?</h1>
+      ${heroHTML()}
+      <div><h1 class="h2" style="text-align:start;font-size:clamp(26px,2.6vw,40px)">Ready? 🎄</h1>
         <p style="font-size:clamp(18px,1.8vw,26px)">Scan the code with your phone, enter your name – and answer as fast as you can. ${Q.length} questions, 20 seconds each. No app, no login.</p>
         <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="qr" id="qr"></div>
           <div><div class="mut">Game code</div><div class="code">${H.code}</div><div class="url">${esc(joinURL())}</div></div></div></div>
       <div><p style="font-size:22px;font-weight:600;margin:0 0 10px">${names.length} joined so far</p>
         <div class="chips">${names.map(n => `<span class="chip">${esc(n)}</span>`).join("") || '<span class="mut">Waiting for players…</span>'}</div>
-        <div class="ctrl" style="margin-top:18px"><button class="ghost" id="reset">New game code</button><button id="go">Start the quiz ▸</button></div></div></div>`;
+        <div class="ctrl" style="margin-top:18px"><button class="ghost" id="reset">New game code</button><button id="go" class="bounce">Start the quiz ▸</button></div></div></div>`;
     try { new QRCode($("qr"), {text: joinURL(), width: 280, height: 280, correctLevel: QRCode.CorrectLevel.M}); } catch(e){ $("qr").style.display = "none"; }
     $("reset").onclick = () => newGame(false);
   } else if (ph === "q"){
@@ -321,7 +341,7 @@ let joined = false, st = null, myAns = {}, lastSid = "", hb = null;
 const saveP = () => ls.set("jq-player", P);
 
 function renderJoin(){
-  $("main").innerHTML = `<div class="phone"><p class="big">Enter your name to join the Christmas Quiz</p>
+  $("main").innerHTML = `<div class="phone"><div class="hero" style="font-size:clamp(34px,10vw,52px)">${heroHTML(true)}</div><p class="big" style="font-size:22px">Enter your name to join</p>
     <form id="jf" class="card" style="display:flex;flex-direction:column;gap:12px">
       <input id="cd" maxlength="8" autocapitalize="characters" placeholder="Game code" value="${esc(code)}" ${code ? 'type="hidden"' : ""}>
       <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Your name" value="${esc(P.n || "")}">
@@ -387,7 +407,7 @@ function renderPlayer(){
 saveP();
 addEventListener("hashchange", () => location.reload());
 if (isHost) startHost();
-else { setStatus("Not connected"); if (code && P.n){ joined = true; startPlayer(); } else renderJoin(); }
+else { document.querySelector(".logo").style.visibility = "hidden"; setStatus("Not connected"); if (code && P.n){ joined = true; startPlayer(); } else renderJoin(); }
 }
 </script>
 </body>
