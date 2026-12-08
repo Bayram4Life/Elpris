@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Julequiz</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b2a22;--bg2:#123d31;--ink:#fffaf0;--mut:#b9d3c6;--r:#d62839;--b:#1f6fd1;--y:#e9a800;--g:#2a9d5c;--gold:#f6c945}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 90% at 50% 0%,#1a5040 0%,var(--bg) 60%),var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:48px;padding:0 22px;font-weight:600;color:#1b1b1b;background:var(--gold)}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+input{font:inherit;font-size:20px;padding:14px 16px;border-radius:14px;border:2px solid #ffffff40;background:#ffffff14;color:var(--ink);width:100%}
+.ghost{background:#ffffff1c;color:var(--ink)}
+.mut{color:var(--mut)}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+#app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px max(4vw,16px)}
+.logo{font-family:"Mountains of Christmas",Fredoka,serif;font-size:clamp(28px,3.4vw,46px);line-height:1;color:var(--gold)}
+.pill{background:#ffffff1a;border-radius:99px;padding:6px 14px;font-weight:500;white-space:nowrap}
+main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:20px}
+.qtext{font-size:clamp(26px,3.6vw,54px);font-weight:600;line-height:1.12;text-align:center;text-wrap:balance;background:#fffaf0;color:#14231d;border-radius:20px;padding:clamp(18px,2.4vw,34px);box-shadow:0 10px 0 #00000033}
+.mid{display:flex;align-items:center;justify-content:space-between;gap:20px;flex:1}
+.ring{width:clamp(96px,11vw,160px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(34px,4.4vw,64px);font-weight:700;background:conic-gradient(var(--gold) var(--p,100%),#ffffff1f 0);position:relative}
+.ring::after{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--bg2)}
+.ring span{position:relative;z-index:1}
+.count{text-align:center;font-size:clamp(28px,3.4vw,52px);font-weight:700;line-height:1}
+.count small{display:block;font-size:16px;font-weight:500;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tile{display:flex;align-items:center;gap:16px;border-radius:16px;padding:clamp(14px,1.8vw,26px);font-size:clamp(20px,2.4vw,36px);font-weight:600;color:#fff;box-shadow:0 7px 0 #00000040;transition:opacity .3s,transform .3s;position:relative;overflow:hidden;text-align:start;min-height:clamp(70px,9vh,120px)}
+.tile svg{flex:none;width:clamp(30px,3vw,48px);height:clamp(30px,3vw,48px);fill:#fff}
+.tile .n{margin-inline-start:auto;font-size:.8em}
+.t0{background:var(--r)}.t1{background:var(--b)}.t2{background:var(--y)}.t3{background:var(--g)}
+.dim{opacity:.28;transform:scale(.97)}
+.ok{outline:5px solid #fff;outline-offset:-5px}
+.bar{position:absolute;inset:auto 0 0 0;height:8px;background:#ffffff88}
+.ctrl{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
+.lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center;flex:1}
+.lobby h1{font-family:"Mountains of Christmas",Fredoka,serif;font-size:clamp(44px,6vw,96px);line-height:1;margin:0 0 12px;color:var(--gold)}
+.qr{background:#fff;border-radius:20px;padding:18px;width:max-content;max-width:100%;box-shadow:0 10px 0 #00000033}
+.qr img,.qr canvas{display:block;width:clamp(180px,20vw,280px)!important;height:auto!important}
+.code{font-size:clamp(30px,3.5vw,52px);font-weight:700;letter-spacing:.12em;color:var(--gold)}
+.url{font-size:15px;word-break:break-all;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start;min-height:120px;background:#00000026;border-radius:18px;padding:16px}
+.chip{background:#fffaf0;color:#14231d;border-radius:99px;padding:8px 16px;font-weight:600;font-size:clamp(16px,1.5vw,22px);animation:pop .35s ease-out}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.board{max-width:900px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;align-items:center;gap:16px;background:#fffaf0;color:#14231d;border-radius:14px;padding:14px 20px;font-size:clamp(20px,2.2vw,32px);font-weight:600}
+.row .s{margin-inline-start:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .g{font-size:.65em;color:var(--g);white-space:nowrap}
+.h2{font-size:clamp(30px,4vw,60px);font-weight:700;text-align:center;margin:0}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:14px;max-width:900px;margin:0 auto;width:100%;flex:1}
+.pod{text-align:center;font-weight:700}
+.pod .blk{border-radius:16px 16px 0 0;display:grid;place-items:center;font-size:clamp(36px,5vw,72px);color:#14231d}
+.pod .nm{font-size:clamp(18px,2.2vw,32px);margin-bottom:8px;overflow-wrap:anywhere}
+.p1 .blk{height:clamp(180px,32vh,320px);background:var(--gold)}.p2 .blk{height:clamp(130px,22vh,230px);background:#dfe6ea}.p3 .blk{height:clamp(100px,16vh,170px);background:#d9925b}
+.phone{max-width:520px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:16px;flex:1;justify-content:center}
+.big{font-size:clamp(24px,6vw,34px);font-weight:700;text-align:center;line-height:1.15;text-wrap:balance;margin:0}
+.pbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;flex:1;max-height:62vh}
+.pbtns .tile{flex-direction:column;justify-content:center;font-size:18px;text-align:center;gap:8px;min-height:120px;border:0}
+.pbtns .tile svg{width:44px;height:44px}
+.card{background:#ffffff14;border-radius:20px;padding:22px;text-align:center}
+.score{font-size:44px;font-weight:700;color:var(--gold);line-height:1.1}
+.good{background:var(--g)}.bad{background:var(--r)}
+@media(max-width:700px){.lobby{grid-template-columns:1fr}.tiles{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="app">
+  <div class="top"><div class="logo">Julequiz</div><div class="pill" id="status">Forbinder…</div></div>
+  <main id="main"><p class="mut">Indlæser quizzen…</p></main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ---------- indstillinger ---------- */
+const DUR = 20000;                      // 20 sek. pr. spørgsmål
+const BROKERS = [                       // gratis offentlige MQTT-servere (WebSocket)
+  "wss://broker.emqx.io:8084/mqtt",
+  "wss://broker.hivemq.com:8884/mqtt"
+];
+const Q = [
+ {q:"Fra hvilket land stammer traditionen med et pyntet juletræ?",a:["Tyskland","Danmark","England","USA"],c:0},
+ {q:"Hvilket år udkom det allerførste danske julemærke?",a:["1898","1904","1921","1937"],c:1},
+ {q:"Hvem skrev eventyret »Den lille pige med svovlstikkerne«?",a:["Brødrene Grimm","Karen Blixen","H.C. Andersen","Astrid Lindgren"],c:2},
+ {q:"Hvad hedder rensdyret med den røde, lysende næse?",a:["Komet","Rudolf","Lyn","Danser"],c:1},
+ {q:"Hvilken dato fejrer vi Lucia?",a:["1. december","6. december","13. december","21. december"],c:2},
+ {q:"Hvilket land forærer hvert år London juletræet på Trafalgar Square?",a:["Sverige","Norge","Danmark","Finland"],c:1},
+ {q:"Hvad hedder gnieren i Charles Dickens' »Et juleeventyr«?",a:["Ebenezer Scrooge","Jacob Marley","Bob Cratchit","Fagin"],c:0},
+ {q:"I »The Twelve Days of Christmas« – hvad får man på den første dag?",a:["To turtelduer","En agerhøne i et pæretræ","Fem guldringe","Tre franske høns"],c:1},
+ {q:"Hvilket firma gjorde den rødklædte julemand verdenskendt med reklamer fra 1931?",a:["Pepsi","Carlsberg","Coca-Cola","Lego"],c:2},
+ {q:"Hvad er verdens mest solgte julesingle?",a:["Last Christmas","All I Want for Christmas Is You","Jingle Bell Rock","White Christmas"],c:3},
+ {q:"Hvad sætter man traditionelt op på loftet til nissen juleaften?",a:["Æbleskiver","Risengrød med smørklat","Pebernødder","Gløgg"],c:1},
+ {q:"I hvilket land er KFC blevet en populær julemiddag?",a:["Japan","Mexico","Australien","Brasilien"],c:0},
+ {q:"Hvor mange rensdyr trækker julemandens slæde i det klassiske digt fra 1823 (uden Rudolf)?",a:["6","8","10","12"],c:1},
+ {q:"Hvad hedder drengen, der bliver glemt derhjemme i filmen »Alene hjemme«?",a:["Kevin","Kyle","Kenny","Kurt"],c:0},
+ {q:"Hvilken finsk by kalder sig julemandens officielle hjemby?",a:["Helsinki","Tampere","Rovaniemi","Oulu"],c:2}
+];
+const SH = [
+ '<svg viewBox="0 0 24 24"><path d="M12 2 23 21H1z"/></svg>',
+ '<svg viewBox="0 0 24 24"><path d="M12 1 23 12 12 23 1 12z"/></svg>',
+ '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/></svg>',
+ '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/></svg>'
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rnd = n => Array.from({length:n}, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random()*32)]).join("");
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v===null ? d : JSON.parse(v); }catch(e){ return d; } },
+             set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+const params = new URLSearchParams(location.search);
+const isHost = location.hash === "#skaerm";
+const setStatus = t => { $("status").textContent = t; };
+let client = null, base = "";
+
+/* ---------- sne ---------- */
+const cv = $("snow"), cx = cv.getContext("2d");
+let flakes = [];
+const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
+function sizeSnow(){ cv.width = innerWidth; cv.height = innerHeight;
+  flakes = Array.from({length: Math.min(140, innerWidth/9)}, () => ({x:Math.random()*cv.width,y:Math.random()*cv.height,r:Math.random()*2.4+.6,v:Math.random()*.6+.25})); }
+function snow(){ cx.clearRect(0,0,cv.width,cv.height); cx.fillStyle = "#ffffffb0";
+  for (const f of flakes){ f.y += f.v; f.x += Math.sin(f.y/40)*.3; if (f.y > cv.height){ f.y = -4; f.x = Math.random()*cv.width; }
+    cx.beginPath(); cx.arc(f.x,f.y,f.r,0,7); cx.fill(); }
+  if (!still) requestAnimationFrame(snow); }
+sizeSnow(); snow(); addEventListener("resize", sizeSnow);
+
+/* ---------- forbindelse ---------- */
+function connect(bi, onMsg, onUp, onFail){
+  if (!window.mqtt){ onFail(); return; }
+  const c = mqtt.connect(BROKERS[bi], {clientId: "jq_" + rnd(10), clean: true, connectTimeout: 7000, reconnectPeriod: 2500, keepalive: 30});
+  let up = false;
+  const t = setTimeout(() => { if (!up){ c.end(true); onFail(); } }, 8000);
+  c.on("connect", () => { up = true; clearTimeout(t); setStatus(isHost ? "Live" : "Forbundet"); onUp(c); });
+  c.on("reconnect", () => setStatus("Forbinder igen…"));
+  c.on("offline", () => setStatus("Offline – prøver igen"));
+  c.on("message", (topic, buf) => { let d; try { d = JSON.parse(buf.toString()); } catch(e){ return; } onMsg(topic.slice(base.length), d); });
+}
+const pub = (t, d, retain) => { if (client && client.connected) client.publish(base + t, JSON.stringify(d), {qos: 1, retain: !!retain}); };
+
+/* ================= STORSKÆRM ================= */
+let H = ls.get("jq-host", null);
+if (!H || !H.code) H = {code: rnd(5), bi: 0, sid: rnd(6), ph: "lobby", q: -1, t0: 0, scores: {}};
+let answers = {};          // id -> {a, ms}
+let seen = {};             // id -> sidst set (ms)
+let tick = null;
+const saveH = () => ls.set("jq-host", H);
+const online = () => Object.entries(H.scores).filter(([id]) => Date.now() - (seen[id]||0) < 25000);
+const sorted = () => Object.values(H.scores).sort((a,b) => b.s - a.s);
+
+function hostSend(){
+  const sc = Object.entries(H.scores).sort((a,b)=>b[1].s-a[1].s).slice(0,100).map(([id,p]) => [id, p.s, p.g, p.ok]);
+  const d = {sid: H.sid, ph: H.ph, q: H.q, left: H.ph==="q" ? Math.max(0, DUR-(Date.now()-H.t0)) : 0, sc};
+  if (H.ph !== "q" && H.q >= 0) d.c = Q[H.q].c;
+  pub("state", d, true);
+}
+function counts(){ const c=[0,0,0,0]; for (const a of Object.values(answers)) c[a.a]++; return c; }
+function startQ(i){
+  H.q = i; H.ph = "q"; H.t0 = Date.now(); answers = {};
+  for (const p of Object.values(H.scores)) { p.g = 0; p.ok = 0; }
+  clearInterval(tick); tick = setInterval(() => { if (Date.now()-H.t0 >= DUR) reveal(); else drawTimer(); }, 200);
+  saveH(); hostSend(); renderHost();
+}
+function reveal(){
+  if (H.ph !== "q") return;
+  clearInterval(tick); H.ph = "rev";
+  const c = Q[H.q].c;
+  for (const [id,a] of Object.entries(answers)){
+    const p = H.scores[id]; if (!p) continue;
+    if (a.a === c){ p.g = Math.round(1000*(1 - Math.min(a.ms,DUR)/DUR/2)); p.s += p.g; p.ok = 1; }
+  }
+  saveH(); hostSend(); renderHost();
+}
+function next(){
+  if (H.ph === "lobby") startQ(0);
+  else if (H.ph === "q") reveal();
+  else if (H.ph === "rev") { H.ph = "board"; saveH(); hostSend(); renderHost(); }
+  else if (H.ph === "board") { if (H.q < Q.length-1) startQ(H.q+1); else { H.ph = "end"; saveH(); hostSend(); renderHost(); } }
+}
+function newGame(keepPlayers){
+  if (client && client.connected) client.publish(base + "state", "", {qos: 1, retain: true});
+  H = {code: keepPlayers ? H.code : rnd(5), bi: H.bi, sid: rnd(6), ph: "lobby", q: -1, t0: 0, scores: {}};
+  saveH(); setTimeout(() => location.reload(), 300);
+}
+function drawTimer(){
+  const r = $("ring"); if (!r) return;
+  const left = Math.max(0, DUR-(Date.now()-H.t0));
+  r.style.setProperty("--p", (left/DUR*100)+"%");
+  r.firstElementChild.textContent = Math.ceil(left/1000);
+}
+function tilesHTML(showRes){
+  const q = Q[H.q], c = counts(), tot = Math.max(1, c.reduce((a,b)=>a+b,0));
+  return '<div class="tiles">' + q.a.map((t,i) => {
+    const cls = showRes ? (i===q.c ? " ok" : " dim") : "";
+    return `<div class="tile t${i}${cls}">${SH[i]}<span>${esc(t)}</span>${showRes?`<span class="n">${c[i]}</span><div class="bar" style="width:${c[i]/tot*100}%"></div>`:""}</div>`;
+  }).join("") + "</div>";
+}
+function joinURL(){ return location.origin + location.pathname + "?r=" + H.code + (H.bi ? "&b=" + H.bi : ""); }
+function renderHost(){
+  const m = $("main"), ph = H.ph;
+  if (ph === "lobby"){
+    const names = online().map(([,p]) => p.n);
+    m.innerHTML = `<div class="lobby">
+      <div><h1>Klar til julequiz?</h1>
+        <p style="font-size:clamp(18px,1.8vw,26px)">Scan koden med telefonen, skriv dit navn – og svar så hurtigt du kan. ${Q.length} spørgsmål, 20 sekunder hver. Ingen app eller login.</p>
+        <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="qr" id="qr"></div>
+          <div><div class="mut">Spilkode</div><div class="code">${H.code}</div><div class="url">${esc(joinURL())}</div></div></div></div>
+      <div><p style="font-size:22px;font-weight:600;margin:0 0 10px">${names.length} med indtil nu</p>
+        <div class="chips">${names.map(n => `<span class="chip">${esc(n)}</span>`).join("") || '<span class="mut">Venter på deltagere…</span>'}</div>
+        <div class="ctrl" style="margin-top:18px"><button class="ghost" id="reset">Ny spilkode</button><button id="go">Start quizzen ▸</button></div></div></div>`;
+    try { new QRCode($("qr"), {text: joinURL(), width: 280, height: 280, correctLevel: QRCode.CorrectLevel.M}); } catch(e){ $("qr").style.display = "none"; }
+    $("reset").onclick = () => newGame(false);
+  } else if (ph === "q"){
+    m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div>
+      <div class="mid"><div class="ring" id="ring"><span>20</span></div>
+        <div class="pill" style="font-size:20px">Spørgsmål ${H.q+1} af ${Q.length}</div>
+        <div class="count"><span id="ans">${Object.keys(answers).length}</span><small>svar</small></div></div>
+      ${tilesHTML(false)}<div class="ctrl"><button class="ghost" id="go">Vis svaret</button></div>`;
+    drawTimer();
+  } else if (ph === "rev"){
+    m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div><div class="mid"></div>${tilesHTML(true)}
+      <div class="ctrl"><button id="go">Se stillingen ▸</button></div>`;
+  } else if (ph === "board"){
+    const top = sorted().slice(0,5), last = H.q === Q.length-1;
+    m.innerHTML = `<p class="h2">Stillingen efter ${H.q+1} af ${Q.length}</p><div class="board">
+      ${top.map((p,i) => `<div class="row"><span>${i+1}.</span><span>${esc(p.n)}</span><span class="g">${p.g?"+"+p.g:""}</span><span class="s">${p.s}</span></div>`).join("") || '<p class="mut" style="text-align:center">Ingen deltagere endnu.</p>'}
+      </div><div class="ctrl"><button id="go">${last ? "Kår vinderen 🏆" : "Næste spørgsmål ▸"}</button></div>`;
+  } else {
+    const t = sorted();
+    const pod = (p,c) => `<div class="pod ${c}"><div class="nm">${p?esc(p.n):"–"}</div><div class="blk">${p?p.s:""}</div></div>`;
+    m.innerHTML = `<p class="h2">Glædelig jul! 🎄</p><div class="podium">${pod(t[1],"p2")}${pod(t[0],"p1")}${pod(t[2],"p3")}</div>
+      <div class="ctrl"><button class="ghost" id="again">Nyt spil</button></div>`;
+    $("again").onclick = () => newGame(false);
+  }
+  const go = $("go"); if (go) go.onclick = next;
+}
+function hostMsg(t, d){
+  if (!d || typeof d.id !== "string" || d.id.length > 20) return;
+  const id = d.id;
+  if (t === "hello" && typeof d.n === "string" && d.n.trim()){
+    const n = d.n.trim().slice(0,24), isNew = !H.scores[id] || !online().some(([k]) => k === id);
+    if (!H.scores[id]) H.scores[id] = {n, s:0, g:0, ok:0};
+    H.scores[id].n = n; seen[id] = Date.now();
+    if (isNew){ saveH(); hostSend(); if (H.ph === "lobby") renderHost(); }
+  }
+  if (t === "ans" && H.ph === "q" && d.sid === H.sid && d.q === H.q && Number.isInteger(d.a) && d.a >= 0 && d.a < 4 && H.scores[id] && !answers[id]){
+    answers[id] = {a: d.a, ms: Date.now() - H.t0}; seen[id] = Date.now();
+    const a = $("ans"); if (a) a.textContent = Object.keys(answers).length;
+    const n = online().length; if (n && Object.keys(answers).length >= n) reveal();
+  }
+}
+function startHost(){
+  saveH(); renderHost();
+  if (H.ph === "q"){ clearInterval(tick); tick = setInterval(() => { if (Date.now()-H.t0 >= DUR) reveal(); else drawTimer(); }, 200); }
+  const tryB = bi => {
+    base = "julequiz-dk/" + H.code + "/";
+    connect(bi, hostMsg, c => { client = c; H.bi = bi; saveH(); c.subscribe([base+"hello", base+"ans"], {qos:1}); hostSend(); renderHost(); },
+      () => { if (bi + 1 < BROKERS.length) tryB(bi + 1); else setStatus("Ingen forbindelse – kun skærm"); });
+  };
+  tryB(H.bi || 0);
+  setInterval(() => { if (H.ph === "q") hostSend(); }, 2000);
+  setInterval(() => { if (H.ph === "lobby") renderHost(); }, 10000);
+  addEventListener("keydown", e => { if ((e.key===" "||e.key==="ArrowRight") && e.target.tagName!=="INPUT"){ e.preventDefault(); next(); } });
+}
+
+/* ================= TELEFON ================= */
+let P = ls.get("jq-player", {});
+if (!P.id) P.id = rnd(10);
+let code = (params.get("r") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0,8);
+const bi = Math.min(BROKERS.length-1, Math.max(0, parseInt(params.get("b") || "0", 10) || 0));
+let joined = false, st = null, myAns = {}, lastSid = "", hb = null;
+const saveP = () => ls.set("jq-player", P);
+
+function renderJoin(){
+  $("main").innerHTML = `<div class="phone"><p class="big">Skriv dit navn og vær med i julequizzen</p>
+    <form id="jf" class="card" style="display:flex;flex-direction:column;gap:12px">
+      <input id="cd" maxlength="8" autocapitalize="characters" placeholder="Spilkode" value="${esc(code)}" ${code ? 'type="hidden"' : ""}>
+      <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Dit navn" value="${esc(P.n || "")}">
+      <button>Deltag 🎅</button></form>
+    <p class="mut" style="text-align:center;font-size:15px">Quizmaster? <a href="${location.pathname}#skaerm" style="color:var(--gold)">Åbn storskærmen</a></p></div>`;
+  $("jf").onsubmit = e => { e.preventDefault();
+    const v = $("nm").value.trim(), c = $("cd").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!v || !c) return;
+    P.n = v.slice(0,24); saveP(); code = c; joined = true; startPlayer(); };
+}
+const hello = () => pub("hello", {id: P.id, n: P.n});
+function startPlayer(){
+  renderPlayer();
+  base = "julequiz-dk/" + code + "/";
+  if (client){ client.end(true); client = null; }
+  connect(bi, (t, d) => {
+    if (t !== "state" || !d || typeof d.ph !== "string" || !Number.isInteger(d.q)) return;
+    if (d.sid !== lastSid){ myAns = {}; lastSid = d.sid; }
+    const changed = !st || st.ph !== d.ph || st.q !== d.q || JSON.stringify(st.sc) !== JSON.stringify(d.sc);
+    st = d; if (changed) renderPlayer();
+  }, c => { client = c; c.subscribe(base + "state", {qos:1}); hello(); clearInterval(hb); hb = setInterval(hello, 8000); renderPlayer(); },
+     () => { setStatus("Ingen forbindelse"); $("main").innerHTML = `<div class="phone"><div class="card"><p class="big">Kan ikke forbinde</p><p class="mut">Prøv at skifte mellem wifi og mobildata, og genindlæs siden.</p><button id="rt">Prøv igen</button></div></div>`; $("rt").onclick = () => location.reload(); });
+}
+function answer(i){
+  if (!st || st.ph !== "q" || myAns[st.q] !== undefined) return;
+  myAns[st.q] = i; pub("ans", {id: P.id, sid: st.sid, q: st.q, a: i}); renderPlayer();
+}
+function mine(){ if (!st || !Array.isArray(st.sc)) return null; const i = st.sc.findIndex(r => r[0] === P.id); return i < 0 ? null : {rank:i+1, s:st.sc[i][1], g:st.sc[i][2], ok:st.sc[i][3]}; }
+function renderPlayer(){
+  const m = $("main");
+  if (!st || st.ph === "lobby"){
+    m.innerHTML = `<div class="phone"><div class="card"><p class="big">Du er med, ${esc(P.n)}! 🎄</p><p class="mut">${client ? "Kig op på skærmen – quizzen starter snart." : "Forbinder…"}</p></div>
+      <button class="ghost" id="chg">Skift navn</button></div>`;
+    $("chg").onclick = () => { joined = false; renderJoin(); }; return;
+  }
+  const q = Q[st.q] || {a: []};
+  if (st.ph === "q"){
+    if (myAns[st.q] !== undefined){
+      const i = myAns[st.q];
+      m.innerHTML = `<div class="phone"><div class="card"><p class="mut">Spørgsmål ${st.q+1}</p><div class="tile t${i}" style="justify-content:center;margin:12px 0">${SH[i]}<span>${esc(q.a[i])}</span></div><p class="big">Svar låst 🔒</p><p class="mut">Vent på de andre…</p></div></div>`;
+    } else {
+      m.innerHTML = `<div class="phone"><p class="mut" style="text-align:center;margin:0">Spørgsmål ${st.q+1} af ${Q.length}</p><p class="big">${esc(q.q)}</p>
+        <div class="pbtns">${q.a.map((t,i) => `<button class="tile t${i}" data-i="${i}">${SH[i]}<span>${esc(t)}</span></button>`).join("")}</div></div>`;
+      m.querySelectorAll("[data-i]").forEach(b => b.onclick = () => answer(+b.dataset.i));
+    }
+    return;
+  }
+  const r = mine();
+  if (st.ph === "rev"){
+    const ok = r && r.ok, had = myAns[st.q] !== undefined;
+    m.innerHTML = `<div class="phone"><div class="card ${ok?"good":"bad"}"><p class="big">${ok?"Rigtigt! 🎉":had?"Øv, forkert":"Ingen svar"}</p>
+      <div class="score">${ok?"+"+r.g:"+0"}</div><p style="margin:8px 0 0">Rigtigt svar: <b>${esc(q.a[st.c] ?? "")}</b></p></div>
+      <div class="card"><p class="mut" style="margin:0">Dine point</p><div class="score">${r?r.s:0}</div></div></div>`;
+  } else if (st.ph === "board"){
+    m.innerHTML = `<div class="phone"><div class="card"><p class="mut" style="margin:0">Du ligger nr.</p><div class="score" style="font-size:72px">${r?r.rank:"–"}</div><p class="big">${r?r.s:0} point</p></div></div>`;
+  } else {
+    m.innerHTML = `<div class="phone"><div class="card"><p class="big">${r&&r.rank<=3?["🥇","🥈","🥉"][r.rank-1]+" Du kom på podiet!":"Tak fordi du var med!"}</p>
+      <p class="mut">Endelig placering</p><div class="score" style="font-size:72px">${r?r.rank:"–"}</div><p class="big">${r?r.s:0} point</p><p>Glædelig jul 🎄</p></div></div>`;
+  }
+}
+
+/* ================= OPSTART ================= */
+saveP();
+addEventListener("hashchange", () => location.reload());
+if (isHost) startHost();
+else { setStatus("Ikke forbundet"); if (code && P.n){ joined = true; startPlayer(); } else renderJoin(); }
+}
+</script>
+</body>
+</html>
