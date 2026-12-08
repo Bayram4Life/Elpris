@@ -38,6 +38,17 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 .ok{outline:5px solid #fff;outline-offset:-5px}
 .bar{position:absolute;inset:auto 0 0 0;height:8px;background:#ffffff88}
 .pic{height:clamp(140px,26vh,280px);width:auto;max-width:56%;flex:none;filter:drop-shadow(0 8px 0 #00000030)}
+.clues{list-style:none;margin:0;padding:0;display:grid;gap:10px;flex:1;max-width:760px}
+.clues li{background:#fffaf0;color:#14231d;border-radius:14px;padding:12px 18px;font-size:clamp(18px,2vw,30px);font-weight:600;display:flex;gap:14px;align-items:center;animation:pop .4s ease-out}
+.clues li b{flex:none;background:var(--gold);border-radius:99px;width:1.6em;height:1.6em;display:grid;place-items:center;font-size:.8em}
+.clues li.wait{background:#ffffff14;color:var(--mut);animation:none}
+.emo{font-size:clamp(70px,11vw,170px);line-height:1;letter-spacing:.08em;animation:bob 2s ease-in-out infinite}
+.zwrap{overflow:hidden;border-radius:20px;background:#123d31;height:clamp(150px,28vh,290px);aspect-ratio:22/15;display:grid;place-items:center}
+.zwrap .pic{max-width:none;width:100%;height:100%;filter:none}
+.zoom{width:100%;height:100%;display:grid;place-items:center;animation:zoomout var(--d) linear forwards}
+@keyframes zoomout{from{transform:scale(7)}to{transform:scale(1)}}
+.long .tile{font-size:clamp(16px,1.6vw,24px)}
+.pbtns.long .tile{font-size:15px}
 .ctrl{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
 .lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center;flex:1}
 .lobby h1{margin:0 0 8px}
@@ -96,59 +107,33 @@ const BROKERS = [                       // gratis offentlige MQTT-servere (WebSo
   "wss://broker.emqx.io:8084/mqtt",
   "wss://broker.hivemq.com:8884/mqtt"
 ];
-const Q = [
- {q:"Which country started the tradition of the decorated Christmas tree?",a:["Germany","Denmark","England","USA"],c:0},
- {q:"In which year was the very first Danish Christmas seal (julemærke) issued?",a:["1898","1904","1921","1937"],c:1},
- {q:"Who wrote the fairy tale “The Little Match Girl”?",a:["The Brothers Grimm","Karen Blixen","Hans Christian Andersen","Astrid Lindgren"],c:2},
- {q:"What is the name of the reindeer with the shiny red nose?",a:["Comet","Rudolph","Blitzen","Dancer"],c:1},
- {q:"On which date is St. Lucia’s Day celebrated?",a:["1 December","6 December","13 December","21 December"],c:2},
- {q:"Which country gives London the Christmas tree in Trafalgar Square every year?",a:["Sweden","Norway","Denmark","Finland"],c:1},
- {q:"What is the name of the miser in Charles Dickens’ “A Christmas Carol”?",a:["Ebenezer Scrooge","Jacob Marley","Bob Cratchit","Fagin"],c:0},
- {q:"In “The Twelve Days of Christmas”, what do you get on the first day?",a:["Two turtle doves","A partridge in a pear tree","Five gold rings","Three French hens"],c:1},
- {q:"Which company made the red-suited Santa world-famous with ads from 1931?",a:["Pepsi","Carlsberg","Coca-Cola","LEGO"],c:2},
- {q:"What is the best-selling Christmas single of all time?",a:["Last Christmas","All I Want for Christmas Is You","Jingle Bell Rock","White Christmas"],c:3},
- {q:"What do Danes traditionally leave in the attic for the nisse (Christmas elf) on Christmas Eve?",a:["Æbleskiver","Rice pudding with a knob of butter","Pebernødder (spiced cookies)","Mulled wine"],c:1},
- {q:"In which country has KFC become a popular Christmas dinner?",a:["Japan","Mexico","Australia","Brazil"],c:0},
- {q:"In the classic 1823 poem, how many reindeer pull Santa’s sleigh (not counting Rudolph)?",a:["6","8","10","12"],c:1},
- {q:"What is the name of the boy who is accidentally left behind in the film “Home Alone”?",a:["Kevin","Kyle","Kenny","Kurt"],c:0},
- {q:"Which Finnish city calls itself the official hometown of Santa Claus?",a:["Helsinki","Tampere","Rovaniemi","Oulu"],c:2}
-];
-/* humoristiske illustrationer, én pr. spørgsmål (viewBox 0 0 220 150) */
+/* Spørgsmålstyper: clue = 4 ledetråde (en ny hvert 5. sek, tidligt svar = flest point),
+   emoji = emoji-gåde, fake = hvilken er opdigtet, zoom = billede der zoomer ud, mc = almindelig */
 const W = (b) => `<svg class="pic" viewBox="0 0 220 150" role="img" aria-hidden="true"><style>.t{font:600 13px Fredoka,sans-serif;fill:#14231d}</style>${b}</svg>`;
-const BUB = (x,y,w0,txt) => { const w = Math.max(w0, Math.round(txt.length*7.4+22)); x = Math.max(4, Math.min(x, 216-w)); return `<rect x="${x}" y="${y}" width="${w}" height="26" rx="13" fill="#fffaf0"/><text class="t" x="${x+w/2}" y="${y+18}" text-anchor="middle">${txt}</text>`; };
 const FLAKES = `<g fill="#fffaf0" opacity=".8"><circle cx="18" cy="20" r="2.5"/><circle cx="200" cy="30" r="2"/><circle cx="40" cy="120" r="2"/><circle cx="190" cy="110" r="2.5"/><circle cx="120" cy="12" r="1.8"/></g>`;
-const IMG = [
- /* 1 tree with a beer stein */
- W(`${FLAKES}<polygon points="80,18 128,118 32,118" fill="#2a9d5c"/><polygon points="80,8 84,18 76,18" fill="#f6c945"/><rect x="72" y="118" width="16" height="20" fill="#8a5a3b"/><circle cx="66" cy="70" r="6" fill="#d62839"/><circle cx="92" cy="92" r="6" fill="#1f6fd1"/><circle cx="76" cy="104" r="5" fill="#f6c945"/><rect x="140" y="78" width="40" height="56" rx="6" fill="#f6c945"/><path d="M180 90h10a8 8 0 0 1 0 30h-10" fill="none" stroke="#f6c945" stroke-width="7"/><ellipse cx="160" cy="78" rx="24" ry="10" fill="#fffaf0"/><circle cx="148" cy="72" r="8" fill="#fffaf0"/><circle cx="170" cy="71" r="9" fill="#fffaf0"/>${BUB(128,22,80,"Prost!")}`),
- /* 2 nervous stamp */
- W(`${FLAKES}<rect x="62" y="22" width="96" height="112" rx="4" fill="#fffaf0" stroke="#fffaf0" stroke-width="10" stroke-dasharray="6 6"/><rect x="72" y="32" width="76" height="92" fill="#d62839"/><circle cx="96" cy="70" r="5" fill="#fffaf0"/><circle cx="124" cy="70" r="5" fill="#fffaf0"/><path d="M98 98q12-8 24 0" stroke="#fffaf0" stroke-width="4" fill="none"/><path d="M140 46q6 10 0 14q-6-4 0-14z" fill="#9fd3ff"/><text x="110" y="118" text-anchor="middle" style="font:700 12px Fredoka;fill:#fffaf0">DANMARK</text>${BUB(150,8,64,"Don't lick!")}`),
- /* 3 shivering matchstick */
- W(`${FLAKES}<rect x="98" y="52" width="24" height="86" rx="6" fill="#e7c08a"/><ellipse cx="110" cy="48" rx="20" ry="22" fill="#d62839"/><path d="M110 4c14 14 14 26 0 32c-14-6-14-18 0-32z" fill="#f6c945"/><circle cx="103" cy="46" r="3" fill="#14231d"/><circle cx="117" cy="46" r="3" fill="#14231d"/><path d="M102 58q8-5 16 0" stroke="#14231d" stroke-width="2.5" fill="none"/><rect x="92" y="70" width="36" height="12" rx="6" fill="#1f6fd1"/><rect x="118" y="78" width="10" height="26" rx="4" fill="#1f6fd1"/><g stroke="#fffaf0" stroke-width="3" stroke-linecap="round"><path d="M80 60l-8 4M80 76l-10 0M140 60l8 4M140 76l10 0"/></g>${BUB(140,18,60,"Brrr…")}`),
- /* 4 reindeer with a plug-in nose */
- W(`${FLAKES}<g stroke="#8a5a3b" stroke-width="6" stroke-linecap="round" fill="none"><path d="M90 50l-22-30M78 36l-16 2M130 50l22-30M142 36l16 2"/></g><ellipse cx="110" cy="80" rx="34" ry="38" fill="#a8703f"/><circle cx="98" cy="70" r="5" fill="#14231d"/><circle cx="122" cy="70" r="5" fill="#14231d"/><circle cx="110" cy="104" r="22" fill="#ff3b3b" opacity=".25"/><circle cx="110" cy="104" r="12" fill="#ff2a2a"/><path d="M122 108q30 10 40 30" stroke="#14231d" stroke-width="3" fill="none"/><rect x="158" y="124" width="36" height="20" rx="4" fill="#f6c945"/><rect x="194" y="130" width="5" height="8" fill="#f6c945"/><text x="176" y="138" text-anchor="middle" style="font:700 11px Fredoka;fill:#14231d">100%</text>`),
- /* 5 candle crown + smoke alarm */
- W(`${FLAKES}<circle cx="96" cy="96" r="34" fill="#f2c6a0"/><path d="M62 92q34-36 68 0" fill="#f6e3a8"/><circle cx="84" cy="98" r="4" fill="#14231d"/><circle cx="108" cy="98" r="4" fill="#14231d"/><ellipse cx="96" cy="116" rx="7" ry="5" fill="#14231d"/><ellipse cx="96" cy="66" rx="40" ry="8" fill="#2a9d5c"/><g fill="#fffaf0"><rect x="62" y="38" width="8" height="26"/><rect x="80" y="32" width="8" height="32"/><rect x="104" y="32" width="8" height="32"/><rect x="122" y="38" width="8" height="26"/></g><g fill="#f6c945"><ellipse cx="66" cy="32" rx="4" ry="7"/><ellipse cx="84" cy="26" rx="4" ry="7"/><ellipse cx="108" cy="26" rx="4" ry="7"/><ellipse cx="126" cy="32" rx="4" ry="7"/></g><circle cx="182" cy="34" r="20" fill="#fffaf0"/><circle cx="182" cy="34" r="5" fill="#d62839"/><g stroke="#fffaf0" stroke-width="3" stroke-linecap="round"><path d="M156 56l-8 8M182 62v10M208 56l6 8"/></g><text x="182" y="92" text-anchor="middle" style="font:700 15px Fredoka;fill:#f6c945">BEEP!</text>`),
- /* 6 tree on a viking ship */
- W(`${FLAKES}<polygon points="110,16 138,78 82,78" fill="#2a9d5c"/><rect x="106" y="78" width="8" height="22" fill="#8a5a3b"/><path d="M40 100h140q-10 26-60 26t-80-26z" fill="#8a5a3b"/><path d="M40 100q-14-20 2-30" stroke="#8a5a3b" stroke-width="6" fill="none"/><path d="M180 100q14-20-2-30" stroke="#8a5a3b" stroke-width="6" fill="none"/><g fill="#f6c945"><circle cx="70" cy="108" r="6"/><circle cx="100" cy="110" r="6"/><circle cx="130" cy="110" r="6"/><circle cx="160" cy="108" r="6"/></g><path d="M0 132q20-8 40 0t40 0t40 0t40 0t40 0t40 0v18H0z" fill="#1f6fd1"/>${BUB(130,14,84,"Next stop: UK")}`),
- /* 7 miser */
- W(`${FLAKES}<rect x="62" y="16" width="44" height="40" fill="#14231d"/><rect x="50" y="54" width="68" height="8" fill="#14231d"/><circle cx="84" cy="88" r="26" fill="#f2c6a0"/><path d="M72 82l8 3M96 82l-8 3" stroke="#14231d" stroke-width="3"/><path d="M74 102q10-6 20 0" stroke="#14231d" stroke-width="3" fill="none"/><path d="M140 80q20-14 40 0l6 50h-52z" fill="#c9a26a"/><path d="M146 80q14-10 28 0" stroke="#8a5a3b" stroke-width="4" fill="none"/><text x="160" y="118" text-anchor="middle" style="font:700 24px Fredoka;fill:#8a5a3b">£</text>${BUB(118,14,96,"Bah! Humbug!")}`),
- /* 8 partridge in a pear tree */
- W(`${FLAKES}<rect x="102" y="80" width="16" height="60" fill="#8a5a3b"/><circle cx="110" cy="60" r="46" fill="#2a9d5c"/><g fill="#f6c945"><ellipse cx="84" cy="54" rx="7" ry="9"/><ellipse cx="132" cy="44" rx="7" ry="9"/><ellipse cx="128" cy="78" rx="7" ry="9"/></g><ellipse cx="100" cy="76" rx="16" ry="12" fill="#a8703f"/><circle cx="90" cy="68" r="8" fill="#a8703f"/><circle cx="88" cy="66" r="2" fill="#14231d"/><polygon points="82,68 76,70 82,72" fill="#f6c945"/>${BUB(4,14,80,"…why me?")}`),
- /* 9 soda bottle in a santa hat */
- W(`${FLAKES}<path d="M96 40h28v14q14 10 14 30v50q0 8-8 8h-40q-8 0-8-8v-50q0-20 14-30z" fill="#d62839"/><rect x="88" y="90" width="44" height="22" fill="#fffaf0"/><path d="M90 42q20-36 46-14l-6 12z" fill="#d62839" stroke="#fffaf0" stroke-width="3"/><rect x="88" y="38" width="44" height="10" rx="5" fill="#fffaf0"/><circle cx="138" cy="28" r="7" fill="#fffaf0"/><path d="M92 118q18 26 36 0" fill="#fffaf0"/>${BUB(140,60,74,"Ho ho ho!")}`),
- /* 10 gold record with a snowflake */
- W(`${FLAKES}<circle cx="110" cy="76" r="58" fill="#f6c945"/><circle cx="110" cy="76" r="46" fill="none" stroke="#d9a400" stroke-width="2"/><circle cx="110" cy="76" r="34" fill="none" stroke="#d9a400" stroke-width="2"/><circle cx="110" cy="76" r="16" fill="#fffaf0"/><g stroke="#1f6fd1" stroke-width="3" stroke-linecap="round"><path d="M110 64v24M100 70l20 12M120 70l-20 12"/></g><text x="186" y="34" text-anchor="middle" style="font:700 22px Fredoka;fill:#fffaf0">#1</text>`),
- /* 11 rice pudding + peeking elf hat */
- W(`${FLAKES}<path d="M50 84h120q-6 50-60 50t-60-50z" fill="#1f6fd1"/><ellipse cx="110" cy="84" rx="60" ry="12" fill="#fffaf0"/><rect x="100" y="74" width="20" height="10" rx="2" fill="#f6c945"/><path d="M150 84q4-50 40-60l-6 60z" fill="#d62839"/><circle cx="190" cy="24" r="6" fill="#fffaf0"/><rect x="146" y="80" width="40" height="8" rx="4" fill="#fffaf0"/><path d="M60 70l-30-40" stroke="#c0c6cc" stroke-width="5" stroke-linecap="round"/><ellipse cx="27" cy="26" rx="6" ry="9" fill="#c0c6cc"/>${BUB(4,108,52,"Mine!")}`),
- /* 12 drumstick in a santa hat */
- W(`${FLAKES}<path d="M70 110q-30-40 10-70q40-20 60 20q10 30-20 40z" fill="#c97a2b"/><rect x="104" y="96" width="40" height="12" rx="6" transform="rotate(35 124 102)" fill="#fffaf0"/><circle cx="150" cy="128" r="9" fill="#fffaf0"/><circle cx="142" cy="122" r="7" fill="#fffaf0"/><path d="M58 52q10-40 50-36l-4 16z" fill="#d62839"/><rect x="56" y="46" width="56" height="10" rx="5" transform="rotate(-12 84 51)" fill="#fffaf0"/><circle cx="110" cy="18" r="6" fill="#fffaf0"/><circle cx="92" cy="74" r="3.5" fill="#14231d"/><circle cx="112" cy="70" r="3.5" fill="#14231d"/><path d="M94 88q10 6 18-2" stroke="#14231d" stroke-width="3" fill="none"/>${BUB(130,24,86,"Merry Crispmas")}`),
- /* 13 empty sleigh, how many reindeer? */
- W(`${FLAKES}<path d="M110 60h70q6 0 6 8v26q0 14-14 14h-62z" fill="#d62839"/><path d="M110 60q-10 24 0 48" fill="#b01f2e"/><path d="M100 120h96q12 0 14-12" stroke="#f6c945" stroke-width="5" fill="none"/><path d="M120 108v12M176 108v12" stroke="#f6c945" stroke-width="4"/><rect x="140" y="44" width="34" height="22" rx="4" fill="#2a9d5c"/><path d="M157 44v22M140 55h34" stroke="#f6c945" stroke-width="3"/><path d="M110 80H20" stroke="#8a5a3b" stroke-width="3" stroke-dasharray="6 5"/><text x="48" y="64" text-anchor="middle" style="font:700 40px Fredoka;fill:#f6c945">?</text>`),
- /* 14 house at night, one lonely kid */
- W(`${FLAKES}<polygon points="110,20 176,72 44,72" fill="#d62839"/><rect x="56" y="72" width="108" height="66" fill="#fffaf0"/><rect x="72" y="86" width="26" height="24" fill="#f6c945"/><rect x="122" y="86" width="26" height="24" fill="#3b4a55"/><rect x="100" y="108" width="20" height="30" fill="#8a5a3b"/><circle cx="85" cy="100" r="6" fill="#f2c6a0"/><rect x="80" y="104" width="10" height="6" fill="#1f6fd1"/>${BUB(130,12,86,"Hello…? Mom?")}`),
- /* 15 signpost */
- W(`${FLAKES}<rect x="104" y="30" width="10" height="110" fill="#8a5a3b"/><path d="M114 38h80l12 12-12 12h-80z" fill="#fffaf0"/><path d="M104 72H30l-12 12 12 12h74z" fill="#fffaf0"/><text x="156" y="55" text-anchor="middle" class="t">Santa this way</text><text x="62" y="89" text-anchor="middle" class="t">No, THIS way</text><path d="M0 132q55-14 110 0t110 0v18H0z" fill="#fffaf0"/>`)
+const ZOOM_CANE = `<svg viewBox="0 0 220 150" class="pic" aria-hidden="true"><defs><pattern id="st" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="16" height="16" fill="#fffaf0"/><rect width="8" height="16" fill="#d62839"/></pattern></defs>${FLAKES}<path d="M90 140V60a28 28 0 0 1 56 0v12" fill="none" stroke="url(#st)" stroke-width="20" stroke-linecap="round"/></svg>`;
+const ZOOM_GING = `<svg viewBox="0 0 220 150" class="pic" aria-hidden="true">${FLAKES}<path d="M110 8a22 22 0 0 1 14 39h30a10 10 0 0 1 0 20h-22l12 52a11 11 0 0 1-21 6l-13-36-13 36a11 11 0 0 1-21-6l12-52H66a10 10 0 0 1 0-20h30a22 22 0 0 1 14-39z" fill="#b8692f"/><circle cx="102" cy="26" r="3.5" fill="#14231d"/><circle cx="118" cy="26" r="3.5" fill="#14231d"/><path d="M101 36q9 7 18 0" stroke="#fffaf0" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#d62839"><circle cx="110" cy="62" r="4"/><circle cx="110" cy="78" r="4"/></g><path d="M64 57q4-4 8 0t8 0M140 57q4-4 8 0t8 0M86 116q4-4 8 0M126 116q4-4 8 0" stroke="#fffaf0" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+const FILM = W(`${FLAKES}<rect x="40" y="40" width="140" height="80" rx="8" fill="#14231d"/><g fill="#fffaf0">${[0,1,2,3,4,5,6].map(i=>`<rect x="${50+i*19}" y="46" width="10" height="8" rx="2"/><rect x="${50+i*19}" y="106" width="10" height="8" rx="2"/>`).join("")}</g><polygon points="98,64 128,80 98,96" fill="#f6c945"/><text x="110" y="30" text-anchor="middle" style="font:700 16px Fredoka;fill:#f6c945">1946? 1992?</text>`);
+const NOTES = W(`${FLAKES}<g fill="#f6c945"><ellipse cx="80" cy="108" rx="16" ry="12"/><ellipse cx="140" cy="96" rx="16" ry="12"/><rect x="92" y="34" width="6" height="74"/><rect x="152" y="22" width="6" height="74"/><path d="M92 34l66-12v16l-66 12z"/></g><text x="110" y="140" text-anchor="middle" style="font:700 14px Fredoka;fill:#fffaf0">1818? 1970?</text>`);
+const GLOBE = W(`${FLAKES}<circle cx="110" cy="72" r="54" fill="#1f6fd1"/><path d="M70 56q20-20 40-8t40-6M62 86q30 10 50 0t46 4" stroke="#2a9d5c" stroke-width="10" fill="none" stroke-linecap="round"/><text x="110" y="142" text-anchor="middle" style="font:700 22px Fredoka;fill:#f6c945">?</text>`);
+const Q = [
+ {t:"clue", q:"Guess the Christmas film!", clues:["Released in 1990 and filmed in a Chicago suburb","Paint cans, a blowtorch and a tarantula","The family flies to Paris","An 8-year-old is accidentally left behind"], a:["Home Alone","Jingle All the Way","Bad Santa","Christmas Vacation"], c:0},
+ {t:"emoji", q:"Which Christmas song is this?", e:"⛄🎩✨", a:["Let It Snow","Frosty the Snowman","Winter Wonderland","Sleigh Ride"], c:1},
+ {t:"fake", q:"Three of these traditions are real. Which ONE is made up?", a:["In Ukraine, trees are decorated with spider-web ornaments","In Sweden, a giant straw goat in Gävle is often set on fire","In Poland, Christmas Eve dinner starts when the first star appears","In Finland, families leave the sauna on for Santa's reindeer"], c:3},
+ {t:"clue", q:"Guess the Christmas film!", clues:["A Christmas Eve office party in Los Angeles","Nakatomi Plaza","A cop running around without shoes","Bruce Willis vs. Hans Gruber"], a:["Lethal Weapon","Speed","Die Hard","Under Siege"], c:2},
+ {t:"zoom", q:"Zoom out: what is this?", svg:ZOOM_CANE, o:"41% 72%", a:["Barber pole","Candy cane","Walking stick","Peppermint rock"], c:1},
+ {t:"mc", q:"Which of these Christmas films was released FIRST?", img:FILM, a:["Miracle on 34th Street","White Christmas","It's a Wonderful Life","The Muppet Christmas Carol"], c:2},
+ {t:"emoji", q:"Which Christmas film is this?", e:"🟢😠🎄🏔️", a:["Shrek","The Grinch","Scrooged","Krampus"], c:1},
+ {t:"clue", q:"Guess the Christmas film!", clues:["A grown man raised among toy-makers","Spaghetti with maple syrup","He goes to New York to find his real father","Will Ferrell in yellow tights"], a:["Fred Claus","The Santa Clause","Arthur Christmas","Elf"], c:3},
+ {t:"emoji", q:"Which Christmas song is this?", e:"💔🎁➡️🆕", a:["Blue Christmas","Last Christmas","Driving Home for Christmas","Wonderful Christmastime"], c:1},
+ {t:"fake", q:"Three of these are real. Which ONE is made up?", a:["In Norway, people hide their brooms on Christmas Eve so witches can't steal them","In Catalonia, children hit a smiling log until it “poops” out presents","In Iceland, children leave a carrot on the roof for the Yule Goat","In Caracas, people roller-skate to early Christmas mass"], c:2},
+ {t:"clue", q:"Guess the Christmas film!", clues:["Several stories, all set in London","A silent confession on cue cards at a front door","The Prime Minister dances through Downing Street","Hugh Grant, Emma Thompson, Colin Firth…"], a:["The Holiday","Notting Hill","Love Actually","Bridget Jones's Diary"], c:2},
+ {t:"zoom", q:"Zoom out: what is this?", svg:ZOOM_GING, o:"50% 41%", a:["Teddy bear","Gingerbread man","Pretzel","Chocolate chip cookie"], c:1},
+ {t:"emoji", q:"Which Christmas song is this?", e:"🎸🎄💃", a:["Step Into Christmas","Mistletoe and Wine","Little Drummer Boy","Rockin' Around the Christmas Tree"], c:3},
+ {t:"mc", q:"Which of these Christmas songs was written FIRST?", img:NOTES, a:["Jingle Bells","Silent Night","Rudolph the Red-Nosed Reindeer","Feliz Navidad"], c:1},
+ {t:"clue", q:"Guess the Christmas film!", clues:["An animated film made with motion capture","A silver bell only believers can hear","Tom Hanks plays several of the characters","A night train to the North Pole"], a:["Klaus","The Polar Express","The Nightmare Before Christmas","Frozen"], c:1}
 ];
+const IMG = Q.map(q => q.img || GLOBE);
 const SH = [
  '<svg viewBox="0 0 24 24"><path d="M12 2 23 21H1z"/></svg>',
  '<svg viewBox="0 0 24 24"><path d="M12 1 23 12 12 23 1 12z"/></svg>',
@@ -228,7 +213,10 @@ function reveal(){
   const c = Q[H.q].c;
   for (const [id,a] of Object.entries(answers)){
     const p = H.scores[id]; if (!p) continue;
-    if (a.a === c){ p.g = Math.round(1000*(1 - Math.min(a.ms,DUR)/DUR/2)); p.s += p.g; p.ok = 1; }
+    if (a.a === c){
+      if (Q[H.q].t === "clue"){ const st = Math.min(3, Math.floor(a.ms/5000)); p.g = Math.round([1000,750,500,250][st] * (1 - (a.ms%5000)/5000*0.1)); }
+      else p.g = Math.round(1000*(1 - Math.min(a.ms,DUR)/DUR/2));
+      p.s += p.g; p.ok = 1; }
   }
   saveH(); hostSend(); renderHost();
 }
@@ -248,13 +236,24 @@ function drawTimer(){
   const left = Math.max(0, DUR-(Date.now()-H.t0));
   r.style.setProperty("--p", (left/DUR*100)+"%");
   r.firstElementChild.textContent = Math.ceil(left/1000);
+  if (Q[H.q].t === "clue"){ const n = Math.min(4, Math.floor((Date.now()-H.t0)/5000)+1), el = $("clues"); if (el && el.querySelectorAll("li:not(.wait)").length !== n) $("midc").innerHTML = midHTML(false); else if (el) el.querySelectorAll("li.wait").forEach((li,k) => { const i = n+k; li.lastChild.textContent = `Clue ${i+1} in ${Math.max(1,Math.ceil((i*5000-(Date.now()-H.t0))/1000))} s…`; }); }
 }
 function tilesHTML(showRes){
   const q = Q[H.q], c = counts(), tot = Math.max(1, c.reduce((a,b)=>a+b,0));
-  return '<div class="tiles">' + q.a.map((t,i) => {
+  return `<div class="tiles${q.a.some(x=>x.length>38)?" long":""}">` + q.a.map((t,i) => {
     const cls = showRes ? (i===q.c ? " ok" : " dim") : "";
     return `<div class="tile t${i}${cls}">${SH[i]}<span>${esc(t)}</span>${showRes?`<span class="n">${c[i]}</span><div class="bar" style="width:${c[i]/tot*100}%"></div>`:""}</div>`;
   }).join("") + "</div>";
+}
+function midHTML(rev){
+  const q = Q[H.q];
+  if (q.t === "clue"){
+    const shown = rev ? 4 : Math.min(4, Math.floor((Date.now()-H.t0)/5000)+1);
+    return `<ol class="clues" id="clues">${q.clues.map((c,i) => i < shown ? `<li><b>${i+1}</b>${esc(c)}</li>` : `<li class="wait"><b>${i+1}</b>Clue ${i+1} in ${Math.max(1,Math.ceil((i*5000-(Date.now()-H.t0))/1000))} s…</li>`).join("")}</ol>`;
+  }
+  if (q.t === "emoji") return `<div class="emo">${q.e}</div>`;
+  if (q.t === "zoom") return `<div class="zwrap">${rev ? q.svg : `<div class="zoom" style="transform-origin:${q.o};--d:${Math.max(1,DUR-(Date.now()-H.t0))}ms">${q.svg}</div>`}</div>`;
+  return IMG[H.q] || "";
 }
 function joinURL(){ return location.origin + location.pathname + "?r=" + H.code + (H.bi ? "&b=" + H.bi : ""); }
 function renderHost(){
@@ -275,12 +274,12 @@ function renderHost(){
   } else if (ph === "q"){
     m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div>
       <div class="mid"><div class="ring" id="ring"><span>20</span></div>
-        ${IMG[H.q]||""}
+        <div id="midc" style="flex:1;display:flex;justify-content:center">${midHTML(false)}</div>
         <div class="count"><span id="ans">${Object.keys(answers).length}</span><small>answers</small><small style="margin-top:6px">Question ${H.q+1} of ${Q.length}</small></div></div>
       ${tilesHTML(false)}<div class="ctrl"><button class="ghost" id="go">Show answer</button></div>`;
     drawTimer();
   } else if (ph === "rev"){
-    m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div><div class="mid">${IMG[H.q]||""}</div>${tilesHTML(true)}
+    m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div><div class="mid" style="justify-content:center">${midHTML(true)}</div>${tilesHTML(true)}
       <div class="ctrl"><button id="go">Leaderboard ▸</button></div>`;
   } else if (ph === "board"){
     const top = sorted().slice(0,5), last = H.q === Q.length-1;
@@ -384,7 +383,7 @@ function renderPlayer(){
       m.innerHTML = `<div class="phone"><div class="card"><p class="mut">Question ${st.q+1}</p><div class="tile t${i}" style="justify-content:center;margin:12px 0">${SH[i]}<span>${esc(q.a[i])}</span></div><p class="big">Answer locked 🔒</p><p class="mut">Waiting for the others…</p></div></div>`;
     } else {
       m.innerHTML = `<div class="phone"><p class="mut" style="text-align:center;margin:0">Question ${st.q+1} of ${Q.length}</p><p class="big">${esc(q.q)}</p>
-        <div class="pbtns">${q.a.map((t,i) => `<button class="tile t${i}" data-i="${i}">${SH[i]}<span>${esc(t)}</span></button>`).join("")}</div></div>`;
+        ${q.t==="clue"?'<p class="mut" style="text-align:center;margin:0">Clues appear on the big screen – answer early for more points!</p>':""}${q.t==="emoji"||q.t==="zoom"?'<p class="mut" style="text-align:center;margin:0">Look at the big screen 👀</p>':""}<div class="pbtns${q.a.some(x=>x.length>38)?" long":""}">${q.a.map((t,i) => `<button class="tile t${i}" data-i="${i}">${SH[i]}<span>${esc(t)}</span></button>`).join("")}</div></div>`;
       m.querySelectorAll("[data-i]").forEach(b => b.onclick = () => answer(+b.dataset.i));
     }
     return;
