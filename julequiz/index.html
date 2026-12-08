@@ -264,7 +264,7 @@ function renderHost(){
     m.innerHTML = `<div class="lobby">
       ${heroHTML()}
       <div><h1 class="h2" style="text-align:start;font-size:clamp(26px,2.6vw,40px)">Ready? 🎄</h1>
-        <p style="font-size:clamp(18px,1.8vw,26px)">Scan the code with your phone, enter your name – and answer as fast as you can. ${Q.length} questions, 20 seconds each. No app, no login.</p>
+        <p style="font-size:clamp(18px,1.8vw,26px)">Scan the code with your phone, enter your name – and answer as fast as you can. ${Q.length} questions, 20 seconds each.</p>
         <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="qr" id="qr"></div>
           <div><div class="mut">Game code</div><div class="code">${H.code}</div><div class="url">${esc(joinURL())}</div></div></div></div>
       <div><p style="font-size:22px;font-weight:600;margin:0 0 10px">${names.length} joined so far</p>
