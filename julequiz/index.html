@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Julequiz</title>
+<title>Christmas Quiz</title>
 <link rel="preconnect" href="https://fonts.gstatic.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -37,6 +37,7 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 .dim{opacity:.28;transform:scale(.97)}
 .ok{outline:5px solid #fff;outline-offset:-5px}
 .bar{position:absolute;inset:auto 0 0 0;height:8px;background:#ffffff88}
+.pic{height:clamp(140px,26vh,280px);width:auto;max-width:56%;flex:none;filter:drop-shadow(0 8px 0 #00000030)}
 .ctrl{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
 .lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center;flex:1}
 .lobby h1{font-family:"Mountains of Christmas",Fredoka,serif;font-size:clamp(44px,6vw,96px);line-height:1;margin:0 0 12px;color:var(--gold)}
@@ -72,8 +73,8 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
 <div id="app">
-  <div class="top"><div class="logo">Julequiz</div><div class="pill" id="status">Forbinder…</div></div>
-  <main id="main"><p class="mut">Indlæser quizzen…</p></main>
+  <div class="top"><div class="logo">Christmas Quiz</div><div class="pill" id="status">Connecting…</div></div>
+  <main id="main"><p class="mut">Loading the quiz…</p></main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -86,21 +87,57 @@ const BROKERS = [                       // gratis offentlige MQTT-servere (WebSo
   "wss://broker.hivemq.com:8884/mqtt"
 ];
 const Q = [
- {q:"Fra hvilket land stammer traditionen med et pyntet juletræ?",a:["Tyskland","Danmark","England","USA"],c:0},
- {q:"Hvilket år udkom det allerførste danske julemærke?",a:["1898","1904","1921","1937"],c:1},
- {q:"Hvem skrev eventyret »Den lille pige med svovlstikkerne«?",a:["Brødrene Grimm","Karen Blixen","H.C. Andersen","Astrid Lindgren"],c:2},
- {q:"Hvad hedder rensdyret med den røde, lysende næse?",a:["Komet","Rudolf","Lyn","Danser"],c:1},
- {q:"Hvilken dato fejrer vi Lucia?",a:["1. december","6. december","13. december","21. december"],c:2},
- {q:"Hvilket land forærer hvert år London juletræet på Trafalgar Square?",a:["Sverige","Norge","Danmark","Finland"],c:1},
- {q:"Hvad hedder gnieren i Charles Dickens' »Et juleeventyr«?",a:["Ebenezer Scrooge","Jacob Marley","Bob Cratchit","Fagin"],c:0},
- {q:"I »The Twelve Days of Christmas« – hvad får man på den første dag?",a:["To turtelduer","En agerhøne i et pæretræ","Fem guldringe","Tre franske høns"],c:1},
- {q:"Hvilket firma gjorde den rødklædte julemand verdenskendt med reklamer fra 1931?",a:["Pepsi","Carlsberg","Coca-Cola","Lego"],c:2},
- {q:"Hvad er verdens mest solgte julesingle?",a:["Last Christmas","All I Want for Christmas Is You","Jingle Bell Rock","White Christmas"],c:3},
- {q:"Hvad sætter man traditionelt op på loftet til nissen juleaften?",a:["Æbleskiver","Risengrød med smørklat","Pebernødder","Gløgg"],c:1},
- {q:"I hvilket land er KFC blevet en populær julemiddag?",a:["Japan","Mexico","Australien","Brasilien"],c:0},
- {q:"Hvor mange rensdyr trækker julemandens slæde i det klassiske digt fra 1823 (uden Rudolf)?",a:["6","8","10","12"],c:1},
- {q:"Hvad hedder drengen, der bliver glemt derhjemme i filmen »Alene hjemme«?",a:["Kevin","Kyle","Kenny","Kurt"],c:0},
- {q:"Hvilken finsk by kalder sig julemandens officielle hjemby?",a:["Helsinki","Tampere","Rovaniemi","Oulu"],c:2}
+ {q:"Which country started the tradition of the decorated Christmas tree?",a:["Germany","Denmark","England","USA"],c:0},
+ {q:"In which year was the very first Danish Christmas seal (julemærke) issued?",a:["1898","1904","1921","1937"],c:1},
+ {q:"Who wrote the fairy tale “The Little Match Girl”?",a:["The Brothers Grimm","Karen Blixen","Hans Christian Andersen","Astrid Lindgren"],c:2},
+ {q:"What is the name of the reindeer with the shiny red nose?",a:["Comet","Rudolph","Blitzen","Dancer"],c:1},
+ {q:"On which date is St. Lucia’s Day celebrated?",a:["1 December","6 December","13 December","21 December"],c:2},
+ {q:"Which country gives London the Christmas tree in Trafalgar Square every year?",a:["Sweden","Norway","Denmark","Finland"],c:1},
+ {q:"What is the name of the miser in Charles Dickens’ “A Christmas Carol”?",a:["Ebenezer Scrooge","Jacob Marley","Bob Cratchit","Fagin"],c:0},
+ {q:"In “The Twelve Days of Christmas”, what do you get on the first day?",a:["Two turtle doves","A partridge in a pear tree","Five gold rings","Three French hens"],c:1},
+ {q:"Which company made the red-suited Santa world-famous with ads from 1931?",a:["Pepsi","Carlsberg","Coca-Cola","LEGO"],c:2},
+ {q:"What is the best-selling Christmas single of all time?",a:["Last Christmas","All I Want for Christmas Is You","Jingle Bell Rock","White Christmas"],c:3},
+ {q:"What do Danes traditionally leave in the attic for the nisse (Christmas elf) on Christmas Eve?",a:["Æbleskiver","Rice pudding with a knob of butter","Pebernødder (spiced cookies)","Mulled wine"],c:1},
+ {q:"In which country has KFC become a popular Christmas dinner?",a:["Japan","Mexico","Australia","Brazil"],c:0},
+ {q:"In the classic 1823 poem, how many reindeer pull Santa’s sleigh (not counting Rudolph)?",a:["6","8","10","12"],c:1},
+ {q:"What is the name of the boy who is accidentally left behind in the film “Home Alone”?",a:["Kevin","Kyle","Kenny","Kurt"],c:0},
+ {q:"Which Finnish city calls itself the official hometown of Santa Claus?",a:["Helsinki","Tampere","Rovaniemi","Oulu"],c:2}
+];
+/* humoristiske illustrationer, én pr. spørgsmål (viewBox 0 0 220 150) */
+const W = (b) => `<svg class="pic" viewBox="0 0 220 150" role="img" aria-hidden="true"><style>.t{font:600 13px Fredoka,sans-serif;fill:#14231d}</style>${b}</svg>`;
+const BUB = (x,y,w0,txt) => { const w = Math.max(w0, Math.round(txt.length*7.4+22)); x = Math.max(4, Math.min(x, 216-w)); return `<rect x="${x}" y="${y}" width="${w}" height="26" rx="13" fill="#fffaf0"/><text class="t" x="${x+w/2}" y="${y+18}" text-anchor="middle">${txt}</text>`; };
+const FLAKES = `<g fill="#fffaf0" opacity=".8"><circle cx="18" cy="20" r="2.5"/><circle cx="200" cy="30" r="2"/><circle cx="40" cy="120" r="2"/><circle cx="190" cy="110" r="2.5"/><circle cx="120" cy="12" r="1.8"/></g>`;
+const IMG = [
+ /* 1 tree with a beer stein */
+ W(`${FLAKES}<polygon points="80,18 128,118 32,118" fill="#2a9d5c"/><polygon points="80,8 84,18 76,18" fill="#f6c945"/><rect x="72" y="118" width="16" height="20" fill="#8a5a3b"/><circle cx="66" cy="70" r="6" fill="#d62839"/><circle cx="92" cy="92" r="6" fill="#1f6fd1"/><circle cx="76" cy="104" r="5" fill="#f6c945"/><rect x="140" y="78" width="40" height="56" rx="6" fill="#f6c945"/><path d="M180 90h10a8 8 0 0 1 0 30h-10" fill="none" stroke="#f6c945" stroke-width="7"/><ellipse cx="160" cy="78" rx="24" ry="10" fill="#fffaf0"/><circle cx="148" cy="72" r="8" fill="#fffaf0"/><circle cx="170" cy="71" r="9" fill="#fffaf0"/>${BUB(128,22,80,"Prost!")}`),
+ /* 2 nervous stamp */
+ W(`${FLAKES}<rect x="62" y="22" width="96" height="112" rx="4" fill="#fffaf0" stroke="#fffaf0" stroke-width="10" stroke-dasharray="6 6"/><rect x="72" y="32" width="76" height="92" fill="#d62839"/><circle cx="96" cy="70" r="5" fill="#fffaf0"/><circle cx="124" cy="70" r="5" fill="#fffaf0"/><path d="M98 98q12-8 24 0" stroke="#fffaf0" stroke-width="4" fill="none"/><path d="M140 46q6 10 0 14q-6-4 0-14z" fill="#9fd3ff"/><text x="110" y="118" text-anchor="middle" style="font:700 12px Fredoka;fill:#fffaf0">DANMARK</text>${BUB(150,8,64,"Don't lick!")}`),
+ /* 3 shivering matchstick */
+ W(`${FLAKES}<rect x="98" y="52" width="24" height="86" rx="6" fill="#e7c08a"/><ellipse cx="110" cy="48" rx="20" ry="22" fill="#d62839"/><path d="M110 4c14 14 14 26 0 32c-14-6-14-18 0-32z" fill="#f6c945"/><circle cx="103" cy="46" r="3" fill="#14231d"/><circle cx="117" cy="46" r="3" fill="#14231d"/><path d="M102 58q8-5 16 0" stroke="#14231d" stroke-width="2.5" fill="none"/><rect x="92" y="70" width="36" height="12" rx="6" fill="#1f6fd1"/><rect x="118" y="78" width="10" height="26" rx="4" fill="#1f6fd1"/><g stroke="#fffaf0" stroke-width="3" stroke-linecap="round"><path d="M80 60l-8 4M80 76l-10 0M140 60l8 4M140 76l10 0"/></g>${BUB(140,18,60,"Brrr…")}`),
+ /* 4 reindeer with a plug-in nose */
+ W(`${FLAKES}<g stroke="#8a5a3b" stroke-width="6" stroke-linecap="round" fill="none"><path d="M90 50l-22-30M78 36l-16 2M130 50l22-30M142 36l16 2"/></g><ellipse cx="110" cy="80" rx="34" ry="38" fill="#a8703f"/><circle cx="98" cy="70" r="5" fill="#14231d"/><circle cx="122" cy="70" r="5" fill="#14231d"/><circle cx="110" cy="104" r="22" fill="#ff3b3b" opacity=".25"/><circle cx="110" cy="104" r="12" fill="#ff2a2a"/><path d="M122 108q30 10 40 30" stroke="#14231d" stroke-width="3" fill="none"/><rect x="158" y="124" width="36" height="20" rx="4" fill="#f6c945"/><rect x="194" y="130" width="5" height="8" fill="#f6c945"/><text x="176" y="138" text-anchor="middle" style="font:700 11px Fredoka;fill:#14231d">100%</text>`),
+ /* 5 candle crown + smoke alarm */
+ W(`${FLAKES}<circle cx="96" cy="96" r="34" fill="#f2c6a0"/><path d="M62 92q34-36 68 0" fill="#f6e3a8"/><circle cx="84" cy="98" r="4" fill="#14231d"/><circle cx="108" cy="98" r="4" fill="#14231d"/><ellipse cx="96" cy="116" rx="7" ry="5" fill="#14231d"/><ellipse cx="96" cy="66" rx="40" ry="8" fill="#2a9d5c"/><g fill="#fffaf0"><rect x="62" y="38" width="8" height="26"/><rect x="80" y="32" width="8" height="32"/><rect x="104" y="32" width="8" height="32"/><rect x="122" y="38" width="8" height="26"/></g><g fill="#f6c945"><ellipse cx="66" cy="32" rx="4" ry="7"/><ellipse cx="84" cy="26" rx="4" ry="7"/><ellipse cx="108" cy="26" rx="4" ry="7"/><ellipse cx="126" cy="32" rx="4" ry="7"/></g><circle cx="182" cy="34" r="20" fill="#fffaf0"/><circle cx="182" cy="34" r="5" fill="#d62839"/><g stroke="#fffaf0" stroke-width="3" stroke-linecap="round"><path d="M156 56l-8 8M182 62v10M208 56l6 8"/></g><text x="182" y="92" text-anchor="middle" style="font:700 15px Fredoka;fill:#f6c945">BEEP!</text>`),
+ /* 6 tree on a viking ship */
+ W(`${FLAKES}<polygon points="110,16 138,78 82,78" fill="#2a9d5c"/><rect x="106" y="78" width="8" height="22" fill="#8a5a3b"/><path d="M40 100h140q-10 26-60 26t-80-26z" fill="#8a5a3b"/><path d="M40 100q-14-20 2-30" stroke="#8a5a3b" stroke-width="6" fill="none"/><path d="M180 100q14-20-2-30" stroke="#8a5a3b" stroke-width="6" fill="none"/><g fill="#f6c945"><circle cx="70" cy="108" r="6"/><circle cx="100" cy="110" r="6"/><circle cx="130" cy="110" r="6"/><circle cx="160" cy="108" r="6"/></g><path d="M0 132q20-8 40 0t40 0t40 0t40 0t40 0t40 0v18H0z" fill="#1f6fd1"/>${BUB(130,14,84,"Next stop: UK")}`),
+ /* 7 miser */
+ W(`${FLAKES}<rect x="62" y="16" width="44" height="40" fill="#14231d"/><rect x="50" y="54" width="68" height="8" fill="#14231d"/><circle cx="84" cy="88" r="26" fill="#f2c6a0"/><path d="M72 82l8 3M96 82l-8 3" stroke="#14231d" stroke-width="3"/><path d="M74 102q10-6 20 0" stroke="#14231d" stroke-width="3" fill="none"/><path d="M140 80q20-14 40 0l6 50h-52z" fill="#c9a26a"/><path d="M146 80q14-10 28 0" stroke="#8a5a3b" stroke-width="4" fill="none"/><text x="160" y="118" text-anchor="middle" style="font:700 24px Fredoka;fill:#8a5a3b">£</text>${BUB(118,14,96,"Bah! Humbug!")}`),
+ /* 8 partridge in a pear tree */
+ W(`${FLAKES}<rect x="102" y="80" width="16" height="60" fill="#8a5a3b"/><circle cx="110" cy="60" r="46" fill="#2a9d5c"/><g fill="#f6c945"><ellipse cx="84" cy="54" rx="7" ry="9"/><ellipse cx="132" cy="44" rx="7" ry="9"/><ellipse cx="128" cy="78" rx="7" ry="9"/></g><ellipse cx="100" cy="76" rx="16" ry="12" fill="#a8703f"/><circle cx="90" cy="68" r="8" fill="#a8703f"/><circle cx="88" cy="66" r="2" fill="#14231d"/><polygon points="82,68 76,70 82,72" fill="#f6c945"/>${BUB(4,14,80,"…why me?")}`),
+ /* 9 soda bottle in a santa hat */
+ W(`${FLAKES}<path d="M96 40h28v14q14 10 14 30v50q0 8-8 8h-40q-8 0-8-8v-50q0-20 14-30z" fill="#d62839"/><rect x="88" y="90" width="44" height="22" fill="#fffaf0"/><path d="M90 42q20-36 46-14l-6 12z" fill="#d62839" stroke="#fffaf0" stroke-width="3"/><rect x="88" y="38" width="44" height="10" rx="5" fill="#fffaf0"/><circle cx="138" cy="28" r="7" fill="#fffaf0"/><path d="M92 118q18 26 36 0" fill="#fffaf0"/>${BUB(140,60,74,"Ho ho ho!")}`),
+ /* 10 gold record with a snowflake */
+ W(`${FLAKES}<circle cx="110" cy="76" r="58" fill="#f6c945"/><circle cx="110" cy="76" r="46" fill="none" stroke="#d9a400" stroke-width="2"/><circle cx="110" cy="76" r="34" fill="none" stroke="#d9a400" stroke-width="2"/><circle cx="110" cy="76" r="16" fill="#fffaf0"/><g stroke="#1f6fd1" stroke-width="3" stroke-linecap="round"><path d="M110 64v24M100 70l20 12M120 70l-20 12"/></g><text x="186" y="34" text-anchor="middle" style="font:700 22px Fredoka;fill:#fffaf0">#1</text>`),
+ /* 11 rice pudding + peeking elf hat */
+ W(`${FLAKES}<path d="M50 84h120q-6 50-60 50t-60-50z" fill="#1f6fd1"/><ellipse cx="110" cy="84" rx="60" ry="12" fill="#fffaf0"/><rect x="100" y="74" width="20" height="10" rx="2" fill="#f6c945"/><path d="M150 84q4-50 40-60l-6 60z" fill="#d62839"/><circle cx="190" cy="24" r="6" fill="#fffaf0"/><rect x="146" y="80" width="40" height="8" rx="4" fill="#fffaf0"/><path d="M60 70l-30-40" stroke="#c0c6cc" stroke-width="5" stroke-linecap="round"/><ellipse cx="27" cy="26" rx="6" ry="9" fill="#c0c6cc"/>${BUB(4,108,52,"Mine!")}`),
+ /* 12 drumstick in a santa hat */
+ W(`${FLAKES}<path d="M70 110q-30-40 10-70q40-20 60 20q10 30-20 40z" fill="#c97a2b"/><rect x="104" y="96" width="40" height="12" rx="6" transform="rotate(35 124 102)" fill="#fffaf0"/><circle cx="150" cy="128" r="9" fill="#fffaf0"/><circle cx="142" cy="122" r="7" fill="#fffaf0"/><path d="M58 52q10-40 50-36l-4 16z" fill="#d62839"/><rect x="56" y="46" width="56" height="10" rx="5" transform="rotate(-12 84 51)" fill="#fffaf0"/><circle cx="110" cy="18" r="6" fill="#fffaf0"/><circle cx="92" cy="74" r="3.5" fill="#14231d"/><circle cx="112" cy="70" r="3.5" fill="#14231d"/><path d="M94 88q10 6 18-2" stroke="#14231d" stroke-width="3" fill="none"/>${BUB(130,24,86,"Merry Crispmas")}`),
+ /* 13 empty sleigh, how many reindeer? */
+ W(`${FLAKES}<path d="M110 60h70q6 0 6 8v26q0 14-14 14h-62z" fill="#d62839"/><path d="M110 60q-10 24 0 48" fill="#b01f2e"/><path d="M100 120h96q12 0 14-12" stroke="#f6c945" stroke-width="5" fill="none"/><path d="M120 108v12M176 108v12" stroke="#f6c945" stroke-width="4"/><rect x="140" y="44" width="34" height="22" rx="4" fill="#2a9d5c"/><path d="M157 44v22M140 55h34" stroke="#f6c945" stroke-width="3"/><path d="M110 80H20" stroke="#8a5a3b" stroke-width="3" stroke-dasharray="6 5"/><text x="48" y="64" text-anchor="middle" style="font:700 40px Fredoka;fill:#f6c945">?</text>`),
+ /* 14 house at night, one lonely kid */
+ W(`${FLAKES}<polygon points="110,20 176,72 44,72" fill="#d62839"/><rect x="56" y="72" width="108" height="66" fill="#fffaf0"/><rect x="72" y="86" width="26" height="24" fill="#f6c945"/><rect x="122" y="86" width="26" height="24" fill="#3b4a55"/><rect x="100" y="108" width="20" height="30" fill="#8a5a3b"/><circle cx="85" cy="100" r="6" fill="#f2c6a0"/><rect x="80" y="104" width="10" height="6" fill="#1f6fd1"/>${BUB(130,12,86,"Hello…? Mom?")}`),
+ /* 15 signpost */
+ W(`${FLAKES}<rect x="104" y="30" width="10" height="110" fill="#8a5a3b"/><path d="M114 38h80l12 12-12 12h-80z" fill="#fffaf0"/><path d="M104 72H30l-12 12 12 12h74z" fill="#fffaf0"/><text x="156" y="55" text-anchor="middle" class="t">Santa this way</text><text x="62" y="89" text-anchor="middle" class="t">No, THIS way</text><path d="M0 132q55-14 110 0t110 0v18H0z" fill="#fffaf0"/>`)
 ];
 const SH = [
  '<svg viewBox="0 0 24 24"><path d="M12 2 23 21H1z"/></svg>',
@@ -136,9 +173,9 @@ function connect(bi, onMsg, onUp, onFail){
   const c = mqtt.connect(BROKERS[bi], {clientId: "jq_" + rnd(10), clean: true, connectTimeout: 7000, reconnectPeriod: 2500, keepalive: 30});
   let up = false;
   const t = setTimeout(() => { if (!up){ c.end(true); onFail(); } }, 8000);
-  c.on("connect", () => { up = true; clearTimeout(t); setStatus(isHost ? "Live" : "Forbundet"); onUp(c); });
-  c.on("reconnect", () => setStatus("Forbinder igen…"));
-  c.on("offline", () => setStatus("Offline – prøver igen"));
+  c.on("connect", () => { up = true; clearTimeout(t); setStatus(isHost ? "Live" : "Connected"); onUp(c); });
+  c.on("reconnect", () => setStatus("Reconnecting…"));
+  c.on("offline", () => setStatus("Offline – retrying"));
   c.on("message", (topic, buf) => { let d; try { d = JSON.parse(buf.toString()); } catch(e){ return; } onMsg(topic.slice(base.length), d); });
 }
 const pub = (t, d, retain) => { if (client && client.connected) client.publish(base + t, JSON.stringify(d), {qos: 1, retain: !!retain}); };
@@ -206,35 +243,35 @@ function renderHost(){
   if (ph === "lobby"){
     const names = online().map(([,p]) => p.n);
     m.innerHTML = `<div class="lobby">
-      <div><h1>Klar til julequiz?</h1>
-        <p style="font-size:clamp(18px,1.8vw,26px)">Scan koden med telefonen, skriv dit navn – og svar så hurtigt du kan. ${Q.length} spørgsmål, 20 sekunder hver. Ingen app eller login.</p>
+      <div><h1>Ready for the Christmas Quiz?</h1>
+        <p style="font-size:clamp(18px,1.8vw,26px)">Scan the code with your phone, enter your name – and answer as fast as you can. ${Q.length} questions, 20 seconds each. No app, no login.</p>
         <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="qr" id="qr"></div>
-          <div><div class="mut">Spilkode</div><div class="code">${H.code}</div><div class="url">${esc(joinURL())}</div></div></div></div>
-      <div><p style="font-size:22px;font-weight:600;margin:0 0 10px">${names.length} med indtil nu</p>
-        <div class="chips">${names.map(n => `<span class="chip">${esc(n)}</span>`).join("") || '<span class="mut">Venter på deltagere…</span>'}</div>
-        <div class="ctrl" style="margin-top:18px"><button class="ghost" id="reset">Ny spilkode</button><button id="go">Start quizzen ▸</button></div></div></div>`;
+          <div><div class="mut">Game code</div><div class="code">${H.code}</div><div class="url">${esc(joinURL())}</div></div></div></div>
+      <div><p style="font-size:22px;font-weight:600;margin:0 0 10px">${names.length} joined so far</p>
+        <div class="chips">${names.map(n => `<span class="chip">${esc(n)}</span>`).join("") || '<span class="mut">Waiting for players…</span>'}</div>
+        <div class="ctrl" style="margin-top:18px"><button class="ghost" id="reset">New game code</button><button id="go">Start the quiz ▸</button></div></div></div>`;
     try { new QRCode($("qr"), {text: joinURL(), width: 280, height: 280, correctLevel: QRCode.CorrectLevel.M}); } catch(e){ $("qr").style.display = "none"; }
     $("reset").onclick = () => newGame(false);
   } else if (ph === "q"){
     m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div>
       <div class="mid"><div class="ring" id="ring"><span>20</span></div>
-        <div class="pill" style="font-size:20px">Spørgsmål ${H.q+1} af ${Q.length}</div>
-        <div class="count"><span id="ans">${Object.keys(answers).length}</span><small>svar</small></div></div>
-      ${tilesHTML(false)}<div class="ctrl"><button class="ghost" id="go">Vis svaret</button></div>`;
+        ${IMG[H.q]||""}
+        <div class="count"><span id="ans">${Object.keys(answers).length}</span><small>answers</small><small style="margin-top:6px">Question ${H.q+1} of ${Q.length}</small></div></div>
+      ${tilesHTML(false)}<div class="ctrl"><button class="ghost" id="go">Show answer</button></div>`;
     drawTimer();
   } else if (ph === "rev"){
-    m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div><div class="mid"></div>${tilesHTML(true)}
-      <div class="ctrl"><button id="go">Se stillingen ▸</button></div>`;
+    m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div><div class="mid">${IMG[H.q]||""}</div>${tilesHTML(true)}
+      <div class="ctrl"><button id="go">Leaderboard ▸</button></div>`;
   } else if (ph === "board"){
     const top = sorted().slice(0,5), last = H.q === Q.length-1;
-    m.innerHTML = `<p class="h2">Stillingen efter ${H.q+1} af ${Q.length}</p><div class="board">
-      ${top.map((p,i) => `<div class="row"><span>${i+1}.</span><span>${esc(p.n)}</span><span class="g">${p.g?"+"+p.g:""}</span><span class="s">${p.s}</span></div>`).join("") || '<p class="mut" style="text-align:center">Ingen deltagere endnu.</p>'}
-      </div><div class="ctrl"><button id="go">${last ? "Kår vinderen 🏆" : "Næste spørgsmål ▸"}</button></div>`;
+    m.innerHTML = `<p class="h2">Standings after ${H.q+1} of ${Q.length}</p><div class="board">
+      ${top.map((p,i) => `<div class="row"><span>${i+1}.</span><span>${esc(p.n)}</span><span class="g">${p.g?"+"+p.g:""}</span><span class="s">${p.s}</span></div>`).join("") || '<p class="mut" style="text-align:center">No players yet.</p>'}
+      </div><div class="ctrl"><button id="go">${last ? "Crown the winner 🏆" : "Next question ▸"}</button></div>`;
   } else {
     const t = sorted();
     const pod = (p,c) => `<div class="pod ${c}"><div class="nm">${p?esc(p.n):"–"}</div><div class="blk">${p?p.s:""}</div></div>`;
-    m.innerHTML = `<p class="h2">Glædelig jul! 🎄</p><div class="podium">${pod(t[1],"p2")}${pod(t[0],"p1")}${pod(t[2],"p3")}</div>
-      <div class="ctrl"><button class="ghost" id="again">Nyt spil</button></div>`;
+    m.innerHTML = `<p class="h2">Merry Christmas! 🎄</p><div class="podium">${pod(t[1],"p2")}${pod(t[0],"p1")}${pod(t[2],"p3")}</div>
+      <div class="ctrl"><button class="ghost" id="again">New game</button></div>`;
     $("again").onclick = () => newGame(false);
   }
   const go = $("go"); if (go) go.onclick = next;
@@ -260,7 +297,7 @@ function startHost(){
   const tryB = bi => {
     base = "julequiz-dk/" + H.code + "/";
     connect(bi, hostMsg, c => { client = c; H.bi = bi; saveH(); c.subscribe([base+"hello", base+"ans"], {qos:1}); hostSend(); renderHost(); },
-      () => { if (bi + 1 < BROKERS.length) tryB(bi + 1); else setStatus("Ingen forbindelse – kun skærm"); });
+      () => { if (bi + 1 < BROKERS.length) tryB(bi + 1); else setStatus("No connection – screen only"); });
   };
   tryB(H.bi || 0);
   setInterval(() => { if (H.ph === "q") hostSend(); }, 2000);
@@ -277,12 +314,12 @@ let joined = false, st = null, myAns = {}, lastSid = "", hb = null;
 const saveP = () => ls.set("jq-player", P);
 
 function renderJoin(){
-  $("main").innerHTML = `<div class="phone"><p class="big">Skriv dit navn og vær med i julequizzen</p>
+  $("main").innerHTML = `<div class="phone"><p class="big">Enter your name to join the Christmas Quiz</p>
     <form id="jf" class="card" style="display:flex;flex-direction:column;gap:12px">
-      <input id="cd" maxlength="8" autocapitalize="characters" placeholder="Spilkode" value="${esc(code)}" ${code ? 'type="hidden"' : ""}>
-      <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Dit navn" value="${esc(P.n || "")}">
-      <button>Deltag 🎅</button></form>
-    <p class="mut" style="text-align:center;font-size:15px">Quizmaster? <a href="${location.pathname}#skaerm" style="color:var(--gold)">Åbn storskærmen</a></p></div>`;
+      <input id="cd" maxlength="8" autocapitalize="characters" placeholder="Game code" value="${esc(code)}" ${code ? 'type="hidden"' : ""}>
+      <input id="nm" maxlength="24" autocomplete="nickname" placeholder="Your name" value="${esc(P.n || "")}">
+      <button>Join 🎅</button></form>
+    <p class="mut" style="text-align:center;font-size:15px">Quizmaster? <a href="${location.pathname}#skaerm" style="color:var(--gold)">Open the big screen</a></p></div>`;
   $("jf").onsubmit = e => { e.preventDefault();
     const v = $("nm").value.trim(), c = $("cd").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (!v || !c) return;
@@ -299,7 +336,7 @@ function startPlayer(){
     const changed = !st || st.ph !== d.ph || st.q !== d.q || JSON.stringify(st.sc) !== JSON.stringify(d.sc);
     st = d; if (changed) renderPlayer();
   }, c => { client = c; c.subscribe(base + "state", {qos:1}); hello(); clearInterval(hb); hb = setInterval(hello, 8000); renderPlayer(); },
-     () => { setStatus("Ingen forbindelse"); $("main").innerHTML = `<div class="phone"><div class="card"><p class="big">Kan ikke forbinde</p><p class="mut">Prøv at skifte mellem wifi og mobildata, og genindlæs siden.</p><button id="rt">Prøv igen</button></div></div>`; $("rt").onclick = () => location.reload(); });
+     () => { setStatus("No connection"); $("main").innerHTML = `<div class="phone"><div class="card"><p class="big">Can't connect</p><p class="mut">Try switching between Wi-Fi and mobile data, then reload the page.</p><button id="rt">Try again</button></div></div>`; $("rt").onclick = () => location.reload(); });
 }
 function answer(i){
   if (!st || st.ph !== "q" || myAns[st.q] !== undefined) return;
@@ -309,17 +346,17 @@ function mine(){ if (!st || !Array.isArray(st.sc)) return null; const i = st.sc.
 function renderPlayer(){
   const m = $("main");
   if (!st || st.ph === "lobby"){
-    m.innerHTML = `<div class="phone"><div class="card"><p class="big">Du er med, ${esc(P.n)}! 🎄</p><p class="mut">${client ? "Kig op på skærmen – quizzen starter snart." : "Forbinder…"}</p></div>
-      <button class="ghost" id="chg">Skift navn</button></div>`;
+    m.innerHTML = `<div class="phone"><div class="card"><p class="big">You're in, ${esc(P.n)}! 🎄</p><p class="mut">${client ? "Look at the big screen – the quiz starts soon." : "Connecting…"}</p></div>
+      <button class="ghost" id="chg">Change name</button></div>`;
     $("chg").onclick = () => { joined = false; renderJoin(); }; return;
   }
   const q = Q[st.q] || {a: []};
   if (st.ph === "q"){
     if (myAns[st.q] !== undefined){
       const i = myAns[st.q];
-      m.innerHTML = `<div class="phone"><div class="card"><p class="mut">Spørgsmål ${st.q+1}</p><div class="tile t${i}" style="justify-content:center;margin:12px 0">${SH[i]}<span>${esc(q.a[i])}</span></div><p class="big">Svar låst 🔒</p><p class="mut">Vent på de andre…</p></div></div>`;
+      m.innerHTML = `<div class="phone"><div class="card"><p class="mut">Question ${st.q+1}</p><div class="tile t${i}" style="justify-content:center;margin:12px 0">${SH[i]}<span>${esc(q.a[i])}</span></div><p class="big">Answer locked 🔒</p><p class="mut">Waiting for the others…</p></div></div>`;
     } else {
-      m.innerHTML = `<div class="phone"><p class="mut" style="text-align:center;margin:0">Spørgsmål ${st.q+1} af ${Q.length}</p><p class="big">${esc(q.q)}</p>
+      m.innerHTML = `<div class="phone"><p class="mut" style="text-align:center;margin:0">Question ${st.q+1} of ${Q.length}</p><p class="big">${esc(q.q)}</p>
         <div class="pbtns">${q.a.map((t,i) => `<button class="tile t${i}" data-i="${i}">${SH[i]}<span>${esc(t)}</span></button>`).join("")}</div></div>`;
       m.querySelectorAll("[data-i]").forEach(b => b.onclick = () => answer(+b.dataset.i));
     }
@@ -328,14 +365,14 @@ function renderPlayer(){
   const r = mine();
   if (st.ph === "rev"){
     const ok = r && r.ok, had = myAns[st.q] !== undefined;
-    m.innerHTML = `<div class="phone"><div class="card ${ok?"good":"bad"}"><p class="big">${ok?"Rigtigt! 🎉":had?"Øv, forkert":"Ingen svar"}</p>
-      <div class="score">${ok?"+"+r.g:"+0"}</div><p style="margin:8px 0 0">Rigtigt svar: <b>${esc(q.a[st.c] ?? "")}</b></p></div>
-      <div class="card"><p class="mut" style="margin:0">Dine point</p><div class="score">${r?r.s:0}</div></div></div>`;
+    m.innerHTML = `<div class="phone"><div class="card ${ok?"good":"bad"}"><p class="big">${ok?"Correct! 🎉":had?"Oops, wrong":"No answer"}</p>
+      <div class="score">${ok?"+"+r.g:"+0"}</div><p style="margin:8px 0 0">Correct answer: <b>${esc(q.a[st.c] ?? "")}</b></p></div>
+      <div class="card"><p class="mut" style="margin:0">Your score</p><div class="score">${r?r.s:0}</div></div></div>`;
   } else if (st.ph === "board"){
-    m.innerHTML = `<div class="phone"><div class="card"><p class="mut" style="margin:0">Du ligger nr.</p><div class="score" style="font-size:72px">${r?r.rank:"–"}</div><p class="big">${r?r.s:0} point</p></div></div>`;
+    m.innerHTML = `<div class="phone"><div class="card"><p class="mut" style="margin:0">Your position</p><div class="score" style="font-size:72px">${r?r.rank:"–"}</div><p class="big">${r?r.s:0} points</p></div></div>`;
   } else {
-    m.innerHTML = `<div class="phone"><div class="card"><p class="big">${r&&r.rank<=3?["🥇","🥈","🥉"][r.rank-1]+" Du kom på podiet!":"Tak fordi du var med!"}</p>
-      <p class="mut">Endelig placering</p><div class="score" style="font-size:72px">${r?r.rank:"–"}</div><p class="big">${r?r.s:0} point</p><p>Glædelig jul 🎄</p></div></div>`;
+    m.innerHTML = `<div class="phone"><div class="card"><p class="big">${r&&r.rank<=3?["🥇","🥈","🥉"][r.rank-1]+" You made the podium!":"Thanks for playing!"}</p>
+      <p class="mut">Final position</p><div class="score" style="font-size:72px">${r?r.rank:"–"}</div><p class="big">${r?r.s:0} points</p><p>Merry Christmas 🎄</p></div></div>`;
   }
 }
 
@@ -343,7 +380,7 @@ function renderPlayer(){
 saveP();
 addEventListener("hashchange", () => location.reload());
 if (isHost) startHost();
-else { setStatus("Ikke forbundet"); if (code && P.n){ joined = true; startPlayer(); } else renderJoin(); }
+else { setStatus("Not connected"); if (code && P.n){ joined = true; startPlayer(); } else renderJoin(); }
 }
 </script>
 </body>
