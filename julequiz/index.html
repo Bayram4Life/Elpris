@@ -51,6 +51,12 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 .pbtns.long .tile{font-size:15px}
 .flag{height:clamp(110px,20vh,220px);border-radius:6px;transform-origin:left center;animation:flagwave 2.6s ease-in-out infinite}
 @keyframes flagwave{0%,100%{transform:perspective(600px) rotateY(0) skewY(0)}50%{transform:perspective(600px) rotateY(-12deg) skewY(2deg)}}
+.intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2vh,24px);text-align:center}
+.reel{width:clamp(110px,14vw,200px);animation:spin 3s linear infinite}
+.reel svg{display:block;width:100%;height:auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cnt{font-size:clamp(50px,7vw,110px);font-weight:700;color:#fffaf0;width:1.6em;height:1.6em;display:grid;place-items:center;border-radius:50%;border:6px solid var(--gold);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
 .ctrl{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap}
 .lobby{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,60px);align-items:center;flex:1}
 .lobby h1{margin:0 0 8px}
@@ -151,6 +157,8 @@ const SH = [
 ];
 const $ = id => document.getElementById(id);
 const TITLE = ["Tablet and NPI Projects", "Christmas Quiz"];
+function heroLine(t){ let i = 0; return t.split(" ").map(w => `<span class="w">${[...w].map(c => `<span class="l" style="--i:${i++}">${esc(c)}</span>`).join("")}</span>`).join(" "); }
+const FILMREEL = `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#14231d"/><circle cx="60" cy="60" r="50" fill="#2b3a35"/><g fill="#0b2a22"><circle cx="60" cy="28" r="14"/><circle cx="60" cy="92" r="14"/><circle cx="28" cy="60" r="14"/><circle cx="92" cy="60" r="14"/><circle cx="37" cy="37" r="9"/><circle cx="83" cy="83" r="9"/><circle cx="83" cy="37" r="9"/><circle cx="37" cy="83" r="9"/></g><circle cx="60" cy="60" r="7" fill="#f6c945"/></svg>`;
 function heroHTML(inner){
   let i = 0;
   const line = t => t.split(" ").map(w => `<span class="w">${[...w].map(c => `<span class="l" style="--i:${i++}">${esc(c)}</span>`).join("")}</span>`).join(" ");
@@ -206,7 +214,7 @@ const sorted = () => Object.values(H.scores).sort((a,b) => b.s - a.s);
 function hostSend(){
   const sc = Object.entries(H.scores).sort((a,b)=>b[1].s-a[1].s).slice(0,100).map(([id,p]) => [id, p.s, p.g, p.ok]);
   const d = {sid: H.sid, ph: H.ph, q: H.q, left: H.ph==="q" ? Math.max(0, DUR-(Date.now()-H.t0)) : 0, sc};
-  if (H.ph !== "q" && H.q >= 0) d.c = Q[H.q].c;
+  if ((H.ph === "rev" || H.ph === "board" || H.ph === "end") && H.q >= 0) d.c = Q[H.q].c;
   pub("state", d, true);
 }
 function counts(){ const c=[0,0,0,0]; for (const a of Object.values(answers)) c[a.a]++; return c; }
@@ -229,11 +237,20 @@ function reveal(){
   }
   saveH(); hostSend(); renderHost();
 }
+const INTRO_MS = 5000;
+let introT = null;
+function goQ(i){
+  clearTimeout(introT);
+  if (Q[i].t !== "clue") return startQ(i);
+  H.ph = "intro"; H.q = i; H.t0 = Date.now(); saveH(); hostSend(); renderHost();
+  introT = setTimeout(() => { if (H.ph === "intro" && H.q === i) startQ(i); }, INTRO_MS);
+}
 function next(){
-  if (H.ph === "lobby") startQ(0);
+  if (H.ph === "lobby") goQ(0);
+  else if (H.ph === "intro") { clearTimeout(introT); startQ(H.q); }
   else if (H.ph === "q") reveal();
   else if (H.ph === "rev") { H.ph = "board"; saveH(); hostSend(); renderHost(); }
-  else if (H.ph === "board") { if (H.q < Q.length-1) startQ(H.q+1); else { H.ph = "end"; saveH(); hostSend(); renderHost(); } }
+  else if (H.ph === "board") { if (H.q < Q.length-1) goQ(H.q+1); else { H.ph = "end"; saveH(); hostSend(); renderHost(); } }
 }
 function newGame(keepPlayers){
   if (client && client.connected) client.publish(base + "state", "", {qos: 1, retain: true});
@@ -267,7 +284,13 @@ function midHTML(rev){
 function joinURL(){ return location.origin + location.pathname + "?r=" + H.code + (H.bi ? "&b=" + H.bi : ""); }
 function renderHost(){
   const m = $("main"), ph = H.ph;
-  if (ph === "lobby"){
+  if (ph === "intro"){
+    m.innerHTML = `<div class="intro"><div class="reel">${FILMREEL}</div>
+      <h1 class="hero" style="font-size:clamp(48px,7.6vw,130px)">${heroLine("Get ready to")}<span class="sm">${heroLine("guess the movie!")}</span></h1>
+      <div class="cnt" id="icnt">${Math.max(1, Math.ceil((INTRO_MS-(Date.now()-H.t0))/1000))}</div></div>
+      <div class="ctrl"><button class="ghost" id="go">Start now ▸</button></div>`;
+    const tk = setInterval(() => { const c = $("icnt"); if (!c || H.ph !== "intro"){ clearInterval(tk); return; } c.textContent = Math.max(1, Math.ceil((INTRO_MS-(Date.now()-H.t0))/1000)); }, 250);
+  } else if (ph === "lobby"){
     const names = online().map(([,p]) => p.n);
     m.innerHTML = `<div class="lobby">
       ${heroHTML()}
@@ -328,6 +351,7 @@ function startHost(){
     clearTimeout(armed); clearInterval(tick); newGame(true);
   };
   saveH(); renderHost();
+  if (H.ph === "intro"){ const i = H.q; introT = setTimeout(() => { if (H.ph === "intro" && H.q === i) startQ(i); }, Math.max(500, INTRO_MS-(Date.now()-H.t0))); }
   if (H.ph === "q"){ clearInterval(tick); tick = setInterval(() => { if (Date.now()-H.t0 >= DUR) reveal(); else drawTimer(); }, 200); }
   const tryB = bi => {
     base = "julequiz-dk/" + H.code + "/";
@@ -380,6 +404,9 @@ function answer(i){
 function mine(){ if (!st || !Array.isArray(st.sc)) return null; const i = st.sc.findIndex(r => r[0] === P.id); return i < 0 ? null : {rank:i+1, s:st.sc[i][1], g:st.sc[i][2], ok:st.sc[i][3]}; }
 function renderPlayer(){
   const m = $("main");
+  if (st && st.ph === "intro"){
+    m.innerHTML = `<div class="phone"><div class="card"><div class="reel" style="width:120px;margin:0 auto 10px">${FILMREEL}</div><p class="big">Get ready to guess the movie! 🍿</p><p class="mut">Clues appear on the big screen – answer early for more points.</p></div></div>`; return;
+  }
   if (!st || st.ph === "lobby"){
     m.innerHTML = `<div class="phone"><div class="card"><p class="big">You're in, ${esc(P.n)}! 🎄</p><p class="mut">${client ? "Look at the big screen – the quiz starts soon." : "Connecting…"}</p></div>
       <button class="ghost" id="chg">Change name</button></div>`;
