@@ -102,7 +102,7 @@ main{flex:1;display:flex;flex-direction:column;padding:0 max(4vw,16px) 24px;gap:
 <script>
 {
 /* ---------- indstillinger ---------- */
-const DUR = 20000;                      // 20 sek. pr. spørgsmål
+const DUR = 25000;                      // 25 sek. pr. spørgsmål
 const BROKERS = [                       // gratis offentlige MQTT-servere (WebSocket)
   "wss://broker.emqx.io:8084/mqtt",
   "wss://broker.hivemq.com:8884/mqtt"
@@ -263,7 +263,7 @@ function renderHost(){
     m.innerHTML = `<div class="lobby">
       ${heroHTML()}
       <div><h1 class="h2" style="text-align:start;font-size:clamp(26px,2.6vw,40px)">Ready? 🎄</h1>
-        <p style="font-size:clamp(18px,1.8vw,26px)">Scan the code with your phone, enter your name – and answer as fast as you can. ${Q.length} questions, 20 seconds each.</p>
+        <p style="font-size:clamp(18px,1.8vw,26px)">Scan the code with your phone, enter your name – and answer as fast as you can. ${Q.length} questions, ${DUR/1000} seconds each.</p>
         <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap"><div class="qr" id="qr"></div>
           <div><div class="mut">Game code</div><div class="code">${H.code}</div><div class="url">${esc(joinURL())}</div></div></div></div>
       <div><p style="font-size:22px;font-weight:600;margin:0 0 10px">${names.length} joined so far</p>
@@ -273,7 +273,7 @@ function renderHost(){
     $("reset").onclick = () => newGame(false);
   } else if (ph === "q"){
     m.innerHTML = `<div class="qtext">${esc(Q[H.q].q)}</div>
-      <div class="mid"><div class="ring" id="ring"><span>20</span></div>
+      <div class="mid"><div class="ring" id="ring"><span>${DUR/1000}</span></div>
         <div id="midc" style="flex:1;display:flex;justify-content:center">${midHTML(false)}</div>
         <div class="count"><span id="ans">${Object.keys(answers).length}</span><small>answers</small><small style="margin-top:6px">Question ${H.q+1} of ${Q.length}</small></div></div>
       ${tilesHTML(false)}<div class="ctrl"><button class="ghost" id="go">Show answer</button></div>`;
